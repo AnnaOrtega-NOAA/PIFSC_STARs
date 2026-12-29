@@ -1,0 +1,33 @@
+# Executive Summary {.unnumbered}
+
+```{r}
+#| label: setup-exec-summary-cc
+#| include: false
+
+source("R/load_cc_results.R")
+cc <- load_cc_results("../data")
+
+lh_full <- cc$pooled_tab %>% filter(Target == "LH_STAJ_Full") %>% slice(1)
+lh_3ri  <- cc$pooled_tab %>% filter(Target == "LH_STAJ_3RI")  %>% slice(1)
+
+ina <- cc$site_tab %>% filter(Target == "Inakahama")   %>% slice(1)
+mae <- cc$site_tab %>% filter(Target == "Maehama")     %>% slice(1)
+yot <- cc$site_tab %>% filter(Target == "Yotsusehama") %>% slice(1)
+
+sum_nt <- sum(ina$Nt_Med, mae$Nt_Med, yot$Nt_Med, na.rm = TRUE)
+share_ina <- 100 * ina$Nt_Med / sum_nt
+share_mae <- 100 * mae$Nt_Med / sum_nt
+share_yot <- 100 * yot$Nt_Med / sum_nt
+
+max_rhat_cc <- max(cc$pooled_tab$Max_Rhat, cc$site_tab$Max_Rhat, na.rm = TRUE)
+```
+
+This assessment summarizes the current status, abundance, trend, distribution, habitat use, threats, and key sources of uncertainty for the North Pacific (NP) Ocean loggerhead (*Caretta caretta*) Distinct Population Segment (DPS), which is listed as Endangered under the U.S. Endangered Species Act (ESA; 76 FR 58868). Nesting within the DPS occurs almost exclusively in Japan, and individuals undertake one of the most extensive life-cycle migrations of any marine turtle population—linking Japanese nesting beaches with oceanic developmental habitats in the central North Pacific, neritic developmental grounds off northwestern Mexico, and adult foraging habitats in the western North Pacific, particularly surrounding Japan and the East China Sea.
+
+Extending the analytical time series from the 2020 Status Review (1986–2015) by an additional decade through 2025 (40 years; excluding 2021 due to inconsistent monitoring effort), quantitative abundance and trend analyses focus on the Nagatahama index nesting complex on Yakushima Island (Inakahama, Maehama, and Yotsusehama), monitored by the Sea Turtle Association of Japan (STAJ) and local partners. Using a unified Bayesian state-space model in Stan (with clutch frequency $CF = 4.6$ clutches/female/season and remigration interval $RI = 3.3$ years; all models converged with Gelman–Rubin R-hat $\le$ `r sprintf("%.4f", max_rhat_cc)`):
+
+- **Full Series (`r lh_full$Span`, Yakushima Pooled):** The pooled trajectory changed at **`r fmt_trend_row(lh_full)`**, with current total adult reproductive female abundance estimated at **`r fmt_nt_row(lh_full, digits = 1)`** (corresponding to `r fmt_num(lh_full$Final_Nesters_Med, 1)` annual nesters and `r fmt_num(lh_full$Final_Nests_Med, 1)` nests in the terminal 2025 season). Because the 95% credible interval spans zero, the multi-decadal trajectory cannot be statistically distinguished from a stationary state, though it exhibits pronounced decadal oscillations (peaking in 2012–2013 followed by a decline to a plateau through 2025).
+- **Most-Recent 3 Remigration Intervals (`r lh_3ri$Span`, Yakushima Pooled):** Over the recent ~10-year window, the pooled trajectory changed at **`r fmt_trend_row(lh_3ri)`**, with current abundance estimated at **`r fmt_nt_row(lh_3ri, digits = 1)`** (`r fmt_num(lh_3ri$Final_Nesters_Med, 1)` annual nesters; `r fmt_num(lh_3ri$Final_Nests_Med, 1)` nests).
+- **Rookery Contributions:** Within the monitored Yakushima index complex, Inakahama accounts for **`r sprintf("%.1f%%", share_ina)`** of monitored adult reproductive females, Maehama accounts for **`r sprintf("%.1f%%", share_mae)`**, and Yotsusehama represents **`r sprintf("%.1f%%", share_yot)`**.
+
+The NP loggerhead DPS experienced substantial declines during the second half of the twentieth century driven largely by fisheries bycatch, harvest of eggs and turtles, and coastal habitat loss. Although recent conservation measures—including nesting beach protection and bycatch reduction in some fisheries—have contributed to stabilization relative to late-1980s and 1990s lows, contemporary abundance remains below historical mid-twentieth-century levels. Major ongoing threats include bycatch in coastal and pelagic fisheries, shoreline armoring and artificial lighting, climate-driven sea level rise, typhoon inundation, and feminizing sand temperatures, as well as marine debris. Because loggerheads require 25–35 years to reach sexual maturity, demographic responses to contemporary marine mortality and beach degradation may not appear on nesting beaches for decades.

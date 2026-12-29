@@ -1,0 +1,73 @@
+# Preface {.unnumbered}
+
+This technical memorandum represents the first iteration of an ongoing, population-specific assessment framework intended to provide a consistent basis for evaluating population status, identifying emerging trends, and informing research and conservation priorities for the West Pacific Distinct Population Segment (DPS) of the leatherback sea turtle (*Dermochelys coriacea*) under the U.S. Endangered Species Act (ESA). Although quantitative analyses focus primarily on nesting abundance and population trends over the 2001–2025 period, this assessment also synthesizes available information on the DPS's biology, distribution, habitat use, genetic structure, and threats to provide a comprehensive overview of the population and its conservation needs.
+
+In doing so, this report is intended to serve as a central reference for scientists, resource managers, policymakers, and other stakeholders, supporting informed decision-making and increasing the visibility of the DPS's conservation needs. This framework will be progressively refined and expanded as additional monitoring data, demographic information, and analytical approaches become available.
+
+**Suggested Citation:**
+Gaos, A., Wang, J., Ortega, A., Martin, S., Liles, M., Hamilton, R., Waldie, P., Brown, C., Pita, J., Paiva, F., Sokelek, N., Yuneni, R., Ningrum, R., Athallah, N. D., Lontoh, D., Pakiding, F., Tiwari, M., Hughes, A., Read, J., Moresby, K., Palmer, J., Shillinger, G., Benson, S., Seminoff, J., and Dutton, P. 2026. West Pacific Leatherback Turtle (*Dermochelys coriacea*) Distinct Population Segment: Population Status and Trend Assessment. U.S. Department of Commerce, NOAA Technical Memorandum NMFS-PIFSC-[XXX].
+
+```{r}
+#| label: doc-seal
+#| include: true
+#| echo: false
+#| fig-align: center
+#| out-width: "1.4in"
+
+seal_candidates <- c(
+  "900px-Seal_of_the_US_DoC.png",
+  "../figures/900px-Seal_of_the_US_DoC.png"
+)
+seal_file <- seal_candidates[file.exists(seal_candidates)][1]
+if (!is.na(seal_file)) {
+  knitr::include_graphics(seal_file)
+}
+```
+
+U.S. Department of Commerce  
+National Oceanic and Atmospheric Administration  
+National Marine Fisheries Service  
+Pacific Islands Fisheries Science Center
+
+{{< pagebreak >}}
+
+```{=openxml}
+<w:p>
+  <w:pPr>
+    <w:pStyle w:val="TOCHeading"/>
+  </w:pPr>
+  <w:r>
+    <w:t>Table of Contents</w:t>
+  </w:r>
+</w:p>
+<w:sdt>
+  <w:sdtPr>
+    <w:docPartObj>
+      <w:docPartGallery w:val="Table of Contents"/>
+      <w:docPartUnique/>
+    </w:docPartObj>
+  </w:sdtPr>
+  <w:sdtContent>
+    <w:p>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:instrText xml:space="preserve"> TOC \o "1-3" \h \z \u </w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:noProof/>
+        </w:rPr>
+        <w:t>Press Ctrl+A then F9 in Word to populate the Table of Contents.</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
+    </w:p>
+  </w:sdtContent>
+</w:sdt>
+```

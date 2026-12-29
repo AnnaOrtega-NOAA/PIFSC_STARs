@@ -1,0 +1,36 @@
+project:
+  type: book
+  output-dir: _book
+  post-render: R/add_cover_page.R
+
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+
+book:
+  title: "West Pacific Leatherback Turtle (*Dermochelys coriacea*) Distinct Population Segment: Population Status and Trend Assessment"
+  author: "Gaos, A., Wang, J., Ortega, A., Martin, S., Liles, M., Hamilton, R., Waldie, P., Brown, C., Pita, J., Paiva, F., Sokelek, N., Yuneni, R., Ningrum, R., Athallah, N. D., Lontoh, D., Pakiding, F., Tiwari, M., Hughes, A., Read, J., Moresby, K., Palmer, J., Shillinger, G., Benson, S., Seminoff, J., and Dutton, P."
+  date: today
+  date-format: "MMMM YYYY"
+  chapters:
+    - index.qmd
+    - ExecutiveSummary.qmd
+    - MainBodyText.qmd
+    - LiteratureCited.qmd
+    - Appendix.qmd
+
+crossref:
+  chapters: false
+
+bibliography: references.bib
+csl: apa.csl
+
+format:
+  docx:
+    reference-doc: OFFICIAL_PIFSC_Tech_Memo_Template_Apr_2025.docx
+    toc: false
+    number-sections: false
+    fig-width: 6.5
+    fig-dpi: 300

@@ -1,10 +1,28 @@
-# Ignore local raw data folder
-data/
-
-# Ignore executables
-*.exe
-
-# Ignore R session files
-.Rhistory
+# Data & model outputs (NEVER commit)
+*.csv
+*.xlsx
+*.xls
+*.gsheet
+*.rds
+*.rda
 *.RData
+*.rdata
+data/
+figures/
+_archive/
+DPS_Output/
+DPS_Comparison_Output/
+DPS_Gap_Scenarios_Output/
+DPS_TechMemo_Stan_*
+
+# Quarto / RStudio build artifacts
 .Rproj.user/
+.Rhistory
+.Ruserdata
+_book/
+_freeze/
+.quarto/
+
+# Rendered Word docs (keep only the blank PIFSC template)
+*.docx
+!OFFICIAL_PIFSC_Tech_Memo_Template_Apr_2025.docx

@@ -1,0 +1,191 @@
+# Appendix A: Statistical Methodology and Diagnostics {.unnumbered}
+
+```{r}
+#| label: setup-appendix
+#| include: false
+
+source("R/load_dc_results.R")
+dc <- load_dc_cache("../data")
+
+elig_tab   <- if (file.exists("data/Eligibility_Screen_3RI_1yrGap.csv")) read.csv("data/Eligibility_Screen_3RI_1yrGap.csv", stringsAsFactors = FALSE) else NULL
+jags_tab   <- if (file.exists("data/Comparison_JAGS_vs_Stan.csv")) read.csv("data/Comparison_JAGS_vs_Stan.csv", stringsAsFactors = FALSE) else NULL
+marss_spat <- if (file.exists("data/MARSS_Spatial_Pooling_Checks.csv")) read.csv("data/MARSS_Spatial_Pooling_Checks.csv", stringsAsFactors = FALSE) else NULL
+marss_seas <- if (file.exists("data/MARSS_Seasonal_Mid_vs_End.csv")) read.csv("data/MARSS_Seasonal_Mid_vs_End.csv", stringsAsFactors = FALSE) else NULL
+
+clean_label <- function(x) {
+  x <- gsub("_", " ", x)
+  dplyr::recode(
+    x,
+    "WP Baniata"                 = "Baniata (Rendova)",
+    "WP Tetepare Combined"       = "Tetepare (Qeuru + Tofa)",
+    "WP Qeuru"                   = "Qeuru (Tetepare)",
+    "WP Tofa"                    = "Tofa (Tetepare)",
+    "WP Havila"                  = "Havila",
+    "WP Retavo"                  = "Retavo",
+    "WP Toritoro"                = "Toritoro",
+    "WP Other"                   = "Western Province Other",
+    "WP Index Rendova Tetepare"  = "Western Province Composite",
+    "UNIPA Combined"             = "Bird's Head Composite",
+    "Buru Combined"              = "Buru Island Composite",
+    "All Beaches LongTerm Index" = "Long-Term Index (4 Beaches)",
+    "All Beaches Expanded 50pct" = "Expanded Index (8 Beaches)",
+    "COMPATIBLE"                 = "Compatible",
+    "DIVERGENT TRENDS"           = "Divergent trends",
+    .default = x
+  )
+}
+```
+
+## A.1 Time-Series Screening Criteria (3-RI, $\le 1$-Year Internal Gap, Recency)
+
+Candidate West Pacific leatherback monitoring series were screened against three criteria: (1) minimum length of three remigration intervals ($\ge 9$ observed seasons), (2) maximum internal gap of $\le 1$ consecutive missing season, and (3) recency within one remigration interval (~3 years) of 2025.
+
+```{r}
+#| label: tbl-app-eligibility
+#| tbl-cap: "Eligibility screening results for candidate West Pacific leatherback nesting series under the 3-RI (≥ 9 seasons) and 1-year internal gap criteria."
+
+if (!is.null(elig_tab)) {
+  elig_lb <- if ("Species" %in% names(elig_tab)) elig_tab %>% filter(Species == "Leatherback") else elig_tab
+  elig_clean <- elig_lb %>%
+    mutate(
+      Beach    = clean_label(Beach),
+      Eligible = ifelse(Passes_Rule, "Pass", "Fail")
+    ) %>%
+    select(
+      Beach,
+      Span,
+      `Total Obs. Yrs` = Total_Obs_Years,
+      `Obs. in Span`   = Obs_Yrs_In_Span,
+      `Missing Yrs`    = Missing_Yrs,
+      `Max Gap`        = Max_Consec_Gap,
+      `3-RI Rule`      = Eligible
+    )
+
+  fmt_pifsc_table(
+    elig_clean,
+    col_widths  = c(1.65, 1.05, 0.75, 0.75, 0.75, 0.75, 0.80),
+    align_right = 3:6,
+    font_size   = 8.5
+  )
+}
+```
+
+## A.2 Unified Bayesian State-Space Model (Stan)
+
+Population trends and adult female abundance ($N_t$) were estimated using `ane_common_currency.stan` via Hamiltonian Monte Carlo in Stan (4 parallel chains; 1,000 warmup and 2,000 sampling iterations; `adapt_delta = 0.95`; `max_treedepth = 12`). Latent log-scale annual nesters $\eta_t$ evolve as a stochastic exponential random walk:
+
+$$\eta_1 = \eta_0, \quad \eta_t = \eta_{t-1} + r + \sigma_{\text{proc}} z_{t-1}, \quad z_{t-1} \sim \mathcal{N}(0, 1)$$
+
+Annual percent change is $(e^r - 1) \times 100$. For monthly series, discrete Fourier harmonics model seasonal phenology within a marginalized Gaussian likelihood that skips unobserved months directly without two-stage pre-imputation. Total reproductive females $N_t$ are computed as a four-year rolling mean of annual nesters scaled by $\text{RI} = 3.06 \pm 0.50$ years, propagating parametric uncertainty in both $CF$ ($5.5 \pm 1.6$ for Indonesia; $7.4$ for Solomon Islands) and $RI$ jointly in the posterior.
+
+## A.3 Benchmark Comparison: Two-Stage JAGS vs. Unified Stan
+
+```{r}
+#| label: tbl-app-jags-vs-stan
+#| tbl-cap: "Benchmark comparison between the legacy two-stage JAGS workflow and the unified Stan state-space model across matched West Pacific leatherback targets."
+
+if (!is.null(jags_tab)) {
+  jags_lb <- jags_tab %>%
+    filter(Species == "Leatherback") %>%
+    mutate(
+      Target         = clean_label(Target),
+      JAGS_Trend_fmt = sprintf("%+.2f", JAGS_Pct_Med),
+      Stan_Trend_fmt = sprintf("%+.2f", Stan_Pct_Med),
+      JAGS_Nt_fmt    = fmt_num(JAGS_Nt_Med, 1),
+      Stan_Nt_fmt    = fmt_num(Stan_Nt_Med, 1),
+      JAGS_Rhat_fmt  = sprintf("%.4f", JAGS_Max_Rhat),
+      Stan_Rhat_fmt  = sprintf("%.4f", Stan_Max_Rhat)
+    ) %>%
+    select(
+      Target, Span,
+      `JAGS Trend (%)` = JAGS_Trend_fmt,
+      `Stan Trend (%)` = Stan_Trend_fmt,
+      `JAGS Nt`        = JAGS_Nt_fmt,
+      `Stan Nt`        = Stan_Nt_fmt,
+      `JAGS R-hat`     = JAGS_Rhat_fmt,
+      `Stan R-hat`     = Stan_Rhat_fmt
+    )
+
+  fmt_pifsc_table(
+    jags_lb,
+    col_widths  = c(1.45, 0.95, 0.70, 0.70, 0.65, 0.65, 0.70, 0.70),
+    align_right = 3:8,
+    font_size   = 8.5,
+    digits      = c(0, 0, 2, 2, 1, 1, 4, 4)
+  )
+}
+```
+
+## A.4 Multivariate State-Space (MARSS) Spatial and Seasonal Pooling Diagnostics
+
+Spatial and seasonal pooling compatibility was evaluated by comparing each pooled Stan model against an unrestricted MARSS model estimating site- or cohort-specific trends ($r_k$), using leave-one-out cross-validation ($\Delta\text{ELPD}$) and $P(|\Delta r| > 2\%/\text{yr}) > 0.90$.
+
+```{r}
+#| label: tbl-app-marss-spatial
+#| tbl-cap: "MARSS spatial pooling diagnostics for West Pacific leatherback regional and sub-regional indices."
+
+if (!is.null(marss_spat)) {
+  spat_lb <- if ("Species" %in% names(marss_spat)) marss_spat %>% filter(Species == "Leatherback") else marss_spat
+  spat_clean <- spat_lb %>%
+    mutate(
+      Target   = clean_label(Target),
+      Decision = clean_label(MARSS_Pooling_Decision),
+      ELPD_fmt = sprintf("%.2f", Delta_ELPD_Sep_Minus_Pool),
+      SE_fmt   = sprintf("%.2f", SE_Diff),
+      Prob_fmt = sprintf("%.3f", Prob_Trend_Diff_Gt_2pct),
+      Rhat_fmt = sprintf("%.4f", Sep_Max_Rhat)
+    ) %>%
+    select(
+      Target, Span,
+      Sites          = N_Sites,
+      `Delta ELPD`   = ELPD_fmt,
+      SE             = SE_fmt,
+      `P(|dr| > 2%)` = Prob_fmt,
+      Decision,
+      `Max R-hat`    = Rhat_fmt
+    )
+
+  fmt_pifsc_table(
+    spat_clean,
+    col_widths  = c(1.40, 0.95, 0.45, 0.70, 0.55, 0.80, 0.95, 0.70),
+    align_right = c(3:6, 8),
+    font_size   = 8.5,
+    digits      = c(0, 0, 0, 2, 2, 3, 0, 4)
+  )
+}
+```
+
+```{r}
+#| label: tbl-app-marss-seasonal
+#| tbl-cap: "MARSS seasonal cohort diagnostics comparing mid-year (Apr–Sep) and end-year (Oct–Mar) nesting trajectories."
+
+if (!is.null(marss_seas)) {
+  seas_lb <- if ("Species" %in% names(marss_seas)) marss_seas %>% filter(Species == "Leatherback") else marss_seas
+  seas_clean <- seas_lb %>%
+    mutate(
+      Target   = clean_label(Target),
+      Decision = clean_label(MARSS_Seasonal_Decision),
+      Cohorts  = gsub("End_OctMar", "End (Oct–Mar)",
+                      gsub("Mid_AprSep", "Mid (Apr–Sep)", Cohort_Trends)),
+      ELPD_fmt = sprintf("%.2f", Delta_ELPD_Sep_Minus_Pool),
+      Prob_fmt = sprintf("%.3f", Prob_Trend_Diff_Gt_2pct)
+    ) %>%
+    select(
+      Target, Span,
+      `Mid Yrs`      = Mid_Obs_Yrs,
+      `End Yrs`      = End_Obs_Yrs,
+      `Delta ELPD`   = ELPD_fmt,
+      `P(|dr| > 2%)` = Prob_fmt,
+      Decision,
+      `Cohort Trends`= Cohorts
+    )
+
+  fmt_pifsc_table(
+    seas_clean,
+    col_widths  = c(1.15, 0.90, 0.55, 0.55, 0.70, 0.75, 0.85, 1.05),
+    align_right = 3:6,
+    font_size   = 8.5,
+    digits      = c(0, 0, 0, 0, 2, 3, 0, 0)
+  )
+}
+```

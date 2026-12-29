@@ -1,76 +1,34 @@
-# West Pacific Leatherback Turtle Population Assessment
+# PIFSC Sea Turtle DPS Status & Trend Assessments
 
-This repository contains the modeling logic and dynamic reporting code for assessing the population status and trends of the **West Pacific Leatherback Turtle (*Dermochelys coriacea*) Distinct Population Segment (DPS)**. 
+Code-only template for **Stan state-space trend modeling** and **NOAA/PIFSC Quarto Technical Memoranda** for ESA Distinct Population Segment (DPS) assessments.
 
-*(Note: To protect sensitive species data, raw empirical nesting counts are **not** hosted in this repository. Users must supply their own authorized datasets to render the analysis.)*
+> **Note:** This repository contains **code and templates only**—no nesting data, summary tables, figures, or rendered reports are included.
 
-This project is maintained by the **National Marine Fisheries Service (NMFS)** and **NOAA Fisheries** to support ongoing status reviews under the **Endangered Species Act (ESA)**.
+Currently includes Quarto templates for:
+- **West Pacific Leatherback (*Dermochelys coriacea*)** — `quarto_dc/`
+- **North Pacific Loggerhead (*Caretta caretta*)** — `quarto_cc/`
 
-## Project Overview
+## One-Time Setup
+1. **R** (>= 4.3) and **RStudio** (includes **Quarto**)
+2. **CmdStanR + CmdStan**:
+   ```r
+   install.packages('cmdstanr', repos = c('https://stan-dev.r-universe.dev', getOption('repos')))
+   cmdstanr::install_cmdstan()
+   ```
+3. **R packages**:
+   ```r
+   install.packages(c('dplyr', 'tidyr', 'ggplot2', 'patchwork', 'scales', 'flextable', 'officer', 'knitr'))
+   ```
 
-The West Pacific leatherback DPS is a critically imperiled population nesting primarily in Indonesia, the Solomon Islands, and Papua New Guinea. This repository provides a reproducible Quarto-based workflow with an integrated Bayesian state-space model to generate status reports that synthesize:
-* **Abundance Estimates**: Dynamic calculation of nesting females based on standardized monitoring (e.g., currently indexed at ~1,277 nesting females).
-* **Population Trends**: Long-term annual decline estimates (e.g., historically ~ -5.7% annually at primary index beaches) and 50-year projection thresholds.
-* **Threat Assessments**: Evaluations of primary stressors including fisheries bycatch, egg harvest, and climate change impacts.
-
-## Repository Structure
-
-* `PIFSC_MTAP_SAR_MMPAStyle.qmd`: The primary Quarto document used to execute the JAGS imputation and state-space models, and render the final assessment.
-* `figures/`: A directory containing spatial and demographic visualizations from the 2020 ESA Status Review:
-    * **ESA_Fig8_DPSs.png**: Global DPS boundary map.
-    * **ESA_Fig11_PAC_BycatchHotspots.png**: Fisheries bycatch risk maps.
-    * **ESA_Fig39_WP_Nesting.png**: West Pacific nesting site distribution.
-    * **ESA_Fig40_WP_SatTracks.png**: Satellite telemetry showing bimodal migration.
-* `.gitignore`: Configured to prevent accidental uploads of `.csv` data files.
-
-## Technical Summary (Default Parameters)
-
-| Parameter | Value |
-| :--- | :--- |
-| **Species** | *Dermochelys coriacea* |
-| **DPS** | West Pacific |
-| **Clutch Frequency** | 5.5 nests/season |
-| **Remigration Interval** | 3.06 years |
-| **ESA Status** | Endangered |
-| **Extinction Risk** | High |
-
-## Prerequisites & Dependencies
-
-To execute the code and generate the report, you must have the following installed on your system:
-1. **R** and **RStudio**
-2. **Quarto CLI**
-3. **JAGS (Just Another Gibbs Sampler):** Must be installed at the system level (outside of R) for the `jagsUI` package to compile the Bayesian models.
-
-**R Packages Required:**
-```R
-install.packages(c("ggplot2", "dplyr", "tidyr", "flextable", "jagsUI"))
-```
-
-## Data Schema Requirements
-
-Because raw data is excluded from version control, you must place your authorized nesting data into the root directory before rendering. 
-
-The Quarto document specifically looks for two files with the following exact names and column headers:
-
-1. **`JM_nests_October2025.csv`**
-   * Required columns: `Year_begin`, `Month_begin`, `JM_Nests`
-2. **`W_nests_October2025.csv`**
-   * Required columns: `Year_begin`, `Month_begin`, `W_Nests`
-
-## Usage
-
-Ensure your data folder with two CSV files and the `figures/` directory are in the same working directory as the `.qmd` file.
-
-To render the report from RStudio, click the **Render** button. Alternatively, render from the terminal:
-```bash
-quarto render PIFSC_MTAP_SAR_MMPAStyle.qmd
-```
-*(Note: The MCMC simulations utilize 50,000 iterations by default. Rendering may take a few minutes depending on your hardware.)*
-
-## Disclaimer
-
-This repository synthesizes and reviews the best available scientific and commercial data but does not represent a final decision by the National Marine Fisheries Service or the U.S. Fish and Wildlife Service regarding species listing status or regulatory changes.
-
-## Reference
-
-National Marine Fisheries Service and U.S. Fish and Wildlife Service. (2020). *Endangered Species Act status review of the leatherback turtle (Dermochelys coriacea)*. Report to the National Marine Fisheries Service Office of Protected Resources and U.S. Fish and Wildlife Service.
+## Adapting for Another Species (e.g., CWP Green Turtles)
+1. **Prepare your local nesting CSV** (keep locally; do not commit):
+   - Columns: `Year` (nesting season), `Beach` (site/subregion), and `Nests` (`NA` for unmonitored years).
+2. **Update & run the Stan batch script**:
+   - Copy `DPS_batchprocess_20261228.R` (e.g., `DPS_batchprocess_CWP_Cm.R`).
+   - Point to your local CSV and update species parameters: remigration interval (`RI`), clutch frequency (`CF`), and gap/eligibility rules.
+   - Run `source('DPS_batchprocess_CWP_Cm.R')` to generate summary CSVs in `data/` and plots in `figures/`.
+3. **Customize a Quarto folder**:
+   - Copy `quarto_cc/` (annual series) or `quarto_dc/` (seasonal Mid/End pooling).
+   - Update `_quarto.yml` (title, authors, date), `index.qmd`, `references.bib`, and the `.qmd` chapters.
+4. **Render to Word (`.docx`)**:
+   - Set your working directory to the new Quarto folder and run `quarto::quarto_render()`.

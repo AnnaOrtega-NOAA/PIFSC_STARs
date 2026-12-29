@@ -1,0 +1,39 @@
+# Executive Summary {.unnumbered}
+
+```{r}
+#| label: setup-exec-summary
+#| include: false
+
+source("R/load_dc_results.R")
+dc <- load_dc_cache("../data")
+
+lb_full     <- dc$pooled_res$LB_All8_Full
+lb_3ri      <- dc$pooled_res$LB_All8_3RI
+lb_mid_full <- dc$pooled_res$LB_Mid_Full
+lb_mid_3ri  <- dc$pooled_res$LB_Mid_3RI
+lb_end_full <- dc$pooled_res$LB_End_Full
+lb_end_3ri  <- dc$pooled_res$LB_End_3RI
+
+share_bh    <- get_site_share(dc, c("Jeen_Yessa", "Jeen_Syuab"))
+share_buru  <- get_site_share(dc, c("Wamlana", "Waspait", "Waenibe"))
+share_si    <- get_site_share(dc, c("Haevo", "WP_Baniata", "WP_Tetepare_Combined"))
+
+max_rhat_es <- max(
+  dc$pooled_tab$Max_Rhat[dc$pooled_tab$Species == "Leatherback"],
+  dc$site_tab$Max_Rhat,
+  na.rm = TRUE
+)
+```
+
+The West Pacific leatherback (*Dermochelys coriacea*) population has been identified as a distinct population segment (DPS) under the U.S. Endangered Species Act (ESA), which currently lists the species as endangered throughout its range (NMFS and USFWS 2020). The DPS nests primarily in Indonesia, the Solomon Islands, and Papua New Guinea and uses marine habitats throughout the western, central, and eastern Pacific Ocean, with some individuals also entering the Indian Ocean.
+
+This assessment provides updated estimates of nesting abundance and population trends based on eight contemporary index beaches across Indonesia and the Solomon Islands—screened from 15 monitoring series after excluding four series with fewer than nine observed years within a $\le 1$-year gap span, two historical Western Province series (Havila [2002–2015] and Retavo [2002–2014]) whose final qualifying observations fall more than one remigration interval prior to 2025, and one multi-site "Other" aggregate. Building on the previous assessment, which focused on two nesting beaches in West Papua (Jeen Yessa and Jeen Syuab), the present assessment incorporates additional contemporary beaches on Buru Island (Wamlana, Waspait, and Waenibe), Isabel Island (Haevo), and Western Province (Baniata on Rendova Island, and Qeuru on Tetepare Island—with Qeuru and Tofa combined into a single Tetepare unit for abundance totals to avoid double-counting).
+
+Using a unified Bayesian state-space model in Stan (with clutch frequency $CF = 5.5 \pm 1.6$ for Indonesia and site-specific $CF = 7.4$ for the Solomon Islands; all models converged with Gelman–Rubin R-hat $\le$ `r sprintf("%.4f", max_rhat_es)`), the pooled eight-beach index reveals a sharp contrast between multi-decade and recent trajectories:
+
+- **Full Series (`r lb_full$stats$span`, 8 index beaches):** The pooled trajectory declined at **`r fmt_trend(lb_full)`**, with current total adult reproductive female abundance estimated at **`r fmt_nt(lb_full, digits = 1)`** (corresponding to `r fmt_final_nesters(lb_full, digits = 1)` annual nesters and `r fmt_final_nests(lb_full, digits = 1)` nests in the terminal season).
+- **Most-Recent 3 Remigration Intervals (`r lb_3ri$stats$span`, 8 index beaches):** Over the most recent 9-year window (approximately three remigration intervals; mean $RI = 3.06 \pm 0.50$ years), the pooled trajectory increased at **`r fmt_trend(lb_3ri)`**, with current abundance estimated at **`r fmt_nt(lb_3ri, digits = 1)`** (`r fmt_final_nesters(lb_3ri, digits = 1)` annual nesters; `r fmt_final_nests(lb_3ri, digits = 1)` nests).
+- **Regional Contributions (Site-Level $N_t$):** Bird's Head Peninsula (Jeen Yessa and Jeen Syuab) accounts for **`r sprintf("%.1f%%", share_bh)`** of monitored reproductive females, followed by Buru Island (**`r sprintf("%.1f%%", share_buru)`**) and the Solomon Islands (**`r sprintf("%.1f%%", share_si)`** across Haevo, Baniata, and combined Tetepare).
+- **Seasonal Cohorts (6 monthly beaches):** Across the full `r lb_mid_full$stats$span` span, pooled mid-year (Apr–Sep) nesting changed by **`r fmt_trend(lb_mid_full)`** ($N_t =$ `r fmt_nt(lb_mid_full, digits = 1)`), while pooled end-year (Oct–Mar) nesting changed by **`r fmt_trend(lb_end_full)`** ($N_t =$ `r fmt_nt(lb_end_full, digits = 1)`). Over the recent `r lb_mid_3ri$stats$span` window, mid-year and end-year pooled trends were **`r fmt_trend(lb_mid_3ri)`** and **`r fmt_trend(lb_end_3ri)`**, respectively.
+
+Satellite telemetry reveals distinct migratory patterns among seasonal nesting cohorts, with mid-year nesters primarily migrating into the Northern Hemisphere and end-year nesters predominantly moving into the Southern Hemisphere, with implications for habitat use and exposure to regional threats. Genetic analyses indicate limited population structure among major nesting assemblages across the West Pacific, with no significant genetic differentiation detected among sampled rookeries or between seasonal nesting cohorts in West Papua. Fisheries bycatch, harvest of turtles and eggs, and environmental and climate-related pressures continue to threaten the recovery of the DPS.

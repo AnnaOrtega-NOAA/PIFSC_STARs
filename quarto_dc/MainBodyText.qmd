@@ -1,0 +1,340 @@
+# Main Body Text {.unnumbered}
+
+```{r}
+#| label: setup-main-body
+#| include: false
+
+source("R/load_dc_results.R")
+dc <- load_dc_cache("../data")
+ensure_dc_figures(dc, "figures")
+
+lb_full     <- dc$pooled_res$LB_All8_Full
+lb_3ri      <- dc$pooled_res$LB_All8_3RI
+lb_mid_full <- dc$pooled_res$LB_Mid_Full
+lb_mid_3ri  <- dc$pooled_res$LB_Mid_3RI
+lb_end_full <- dc$pooled_res$LB_End_Full
+lb_end_3ri  <- dc$pooled_res$LB_End_3RI
+
+jy   <- dc$site_res$Jeen_Yessa
+js   <- dc$site_res$Jeen_Syuab
+wam  <- dc$site_res$Wamlana
+was  <- dc$site_res$Waspait
+wae  <- dc$site_res$Waenibe
+hae  <- dc$site_res$Haevo
+ban  <- dc$site_res$WP_Baniata
+tet  <- dc$site_res$WP_Tetepare_Combined
+
+max_rhat_lb <- max(
+  dc$pooled_tab$Max_Rhat[dc$pooled_tab$Species == "Leatherback"],
+  dc$site_tab$Max_Rhat,
+  na.rm = TRUE
+)
+
+share_bh   <- get_site_share(dc, c("Jeen_Yessa", "Jeen_Syuab"))
+share_buru <- get_site_share(dc, c("Wamlana", "Waspait", "Waenibe"))
+share_si   <- get_site_share(dc, c("Haevo", "WP_Baniata", "WP_Tetepare_Combined"))
+
+has_fig6 <- file.exists("../figures/Fig6_LB_Seasonal_Composition.png")
+seas_fig_ref <- if (has_fig6) "Figures 4–5" else "Figure 4"
+telem_fig_ref <- if (has_fig6) "Figure 6" else "Figure 5"
+
+clean_site_name <- function(x) {
+  dplyr::recode(
+    x,
+    "Jeen_Yessa"           = "Jeen Yessa",
+    "Jeen_Syuab"           = "Jeen Syuab",
+    "WP_Baniata"           = "Baniata (Rendova)",
+    "WP_Tetepare_Combined" = "Tetepare (Qeuru + Tofa)",
+    .default = x
+  )
+}
+```
+
+## 1. Introduction
+
+This assessment evaluates the population status, nesting abundance, and demographic trends of the West Pacific Distinct Population Segment (DPS) of the leatherback sea turtle (*Dermochelys coriacea*) under the U.S. Endangered Species Act (ESA). Building on the 2020 ESA Status Review (NMFS and USFWS 2020; Martin et al. 2020), this update expands the quantitative index from two West Papua beaches to eight contemporary index beaches across Indonesia and the Solomon Islands and transitions from a two-stage JAGS workflow to a unified Bayesian state-space model in Stan.
+
+## 2. DPS Definition and Scope
+
+In the 2020 Endangered Species Act (ESA) Status Review, the National Marine Fisheries Service (NMFS) and U.S. Fish and Wildlife Service (USFWS) evaluated leatherback turtles under the joint 1996 DPS Policy (61 FR 4722) and determined that global leatherbacks are partitioned into seven populations meeting the statutory standards of *discreteness* and *significance*: the Northwest Atlantic, Southwest Atlantic, Southeast Atlantic, Southwest Indian, Northeast Indian, East Pacific, and West Pacific DPSs (Figure 1). Recognizing wildlife populations as distinct population segments allows regional populations to be assessed, managed, and protected based on their specific conservation status and local threats, rather than treating a widely distributed species as a single, uniform global unit.
+
+The West Pacific DPS is *discrete* because both males and females return to breed in the waters off their natal nesting areas, maintaining long-standing behavioral and genetic separation from leatherbacks nesting in the East Pacific and Indian oceans. While satellite telemetry and genetic stock assignments indicate that subadults and adults from different populations disperse broadly and share common pelagic foraging habitats, these individuals largely maintain reproductive isolation and return to their West Pacific nesting beaches. The population is biologically *significant* because it represents an evolutionarily distinct lineage that nests year-round across two seasonal cohorts and migrates across both the Northern and Southern Hemispheres. Extirpation of the West Pacific DPS would create an irreversible gap spanning more than half of the Pacific Ocean basin.
+
+```{r}
+#| label: fig-dps-boundary
+#| fig-cap: "Global distribution of leatherback sea turtle Distinct Population Segments (DPSs) under the U.S. Endangered Species Act, highlighting the West Pacific leatherback DPS."
+#| fig-alt: "World map showing the seven ESA leatherback turtle Distinct Population Segments across the Atlantic, Indian, and Pacific oceans, with the West Pacific DPS highlighted across the western and central Pacific."
+
+if (file.exists("../figures/Fig1_LB_DPS_Boundary.png")) {
+  knitr::include_graphics("../figures/Fig1_LB_DPS_Boundary.png")
+}
+```
+
+## 3. Nesting Sites
+
+Quantitative estimates of nesting abundance and population trends focus on eight contemporary index beaches across Indonesia and the Solomon Islands that encompass the majority of known nesting activity within the DPS (Figure 2). Candidate series were screened using standardized criteria requiring at least three remigration intervals ($\ge 9$ observed nesting seasons), an internal gap tolerance of at most one consecutive missing season, and final observations within one remigration interval (~3 years) of the 2025 nesting season (April 2025–March 2026).
+
+The previous assessment relied on two primary nesting beaches on the Bird's Head Peninsula of West Papua, Indonesia: Jeen Yessa (2001–2025) and Jeen Syuab (2002–2025) (Martin et al. 2020). This assessment expands coverage to include six additional contemporary index beaches: Wamlana, Waspait, and Waenibe on Buru Island, Maluku Province, Indonesia (2017–2025); Haevo on Isabel Island, Isabel Province, Solomon Islands (2013–2025); and Baniata on Rendova Island (2002–2024) and Qeuru on Tetepare Island (2002–2024), Western Province, Solomon Islands. Because Qeuru and Tofa (2002–2008; 7 observed seasons) share documented female interchange, they were combined into a single Tetepare unit (2002–2024, 22 observed seasons) for regional abundance totals to retain early Tofa observations without double-counting Qeuru. Seven additional monitored series—Sosoilo and Sasakolo (Isabel Island), Toritoro and Tofa (Western Province), Havila and Retavo (historical Western Province runs ending in 2014–2015), and a multi-site Western Province aggregate ("Other")—failed the length, recency, or single-rookery criteria and were excluded from individual trend modeling (Appendix A).
+
+```{r}
+#| label: fig-nesting-sites
+#| fig-cap: "Location of the eight contemporary index nesting beaches across four sub-regions (Bird's Head Peninsula and Buru Island, Indonesia; Isabel Island and Western Province, Solomon Islands) included in the quantitative abundance and population trend analyses for the West Pacific leatherback DPS. Note: Buru Island sites (Wamlana, Waspait, and Waenibe) are shown collectively as Fena Laisela, Qeuru and Tofa are labeled as Queru and Tofu, and Sosoilo is shown for geographic reference."
+#| fig-alt: "Four-panel regional map with a central overview map showing the locations of West Pacific leatherback index nesting sites in Buru Island and West Papua (Indonesia) and Rendova, Tetepare, and Isabel islands (Solomon Islands)."
+
+if (file.exists("../figures/Fig2_LB_Nesting_Sites.png")) {
+  knitr::include_graphics("../figures/Fig2_LB_Nesting_Sites.png")
+}
+```
+
+## 4. Population Status and Trends
+
+### 4.1 Abundance and Trends
+
+Population abundance for the West Pacific leatherback DPS is evaluated as an index of total adult reproductive females ($N_t$), derived from a four-year rolling mean of model-estimated annual nesters scaled by the regional remigration interval ($\text{RI} = 3.06 \pm 0.50$ years) and site-specific clutch frequencies ($CF = 5.5 \pm 1.6$ nests/female/season for Indonesia; $CF = 7.4$ nests/female/season for the Solomon Islands).
+
+Across all eight contemporary index beaches, the pooled trajectory contrasts sharply between the full multi-decade record and the most recent three remigration intervals (Figure 3):
+
+- **Full Series (`r lb_full$stats$span`, 8 index beaches):** The pooled trajectory declined at **`r fmt_trend(lb_full)`**, with current total adult reproductive female abundance estimated at **`r fmt_nt(lb_full, digits = 1)`** (`r fmt_final_nesters(lb_full, digits = 1)` annual nesters; `r fmt_final_nests(lb_full, digits = 1)` nests in the terminal season).
+- **Most-Recent 3 Remigration Intervals (`r lb_3ri$stats$span`, 8 index beaches):** Over the recent 9-year window, the pooled trajectory increased at **`r fmt_trend(lb_3ri)`**, with current abundance estimated at **`r fmt_nt(lb_3ri, digits = 1)`** (`r fmt_final_nesters(lb_3ri, digits = 1)` annual nesters; `r fmt_final_nests(lb_3ri, digits = 1)` nests).
+
+Because multivariate state-space (MARSS) heterogeneity tests indicated divergent site-level trends within the pooled regional index ($P \ge 0.997$; Appendix A), pooled $N_t$ is best interpreted as a summed abundance index across monitored rookeries, while population trends are evaluated at the sub-regional and beach levels below.
+
+```{r}
+#| label: fig-lb-all8-full-vs-3ri
+#| fig-cap: "Pooled West Pacific leatherback nesting trajectories across all eight contemporary index beaches for (A) the full 2001–2025 series and (B) the most recent three remigration intervals (2017–2025)."
+#| fig-alt: "Two-panel time-series figure comparing pooled West Pacific leatherback annual nest counts across eight index beaches. Panel A (2001–2025) shows a long-term decline of -3.28 percent per year with Nt equal to 1,418 females. Panel B (2017–2025) shows a recent increase of +5.78 percent per year with Nt equal to 1,582 females."
+
+knitr::include_graphics("../figures/Fig3_LB_AllBeaches_Full_vs_3RI.png")
+```
+
+### 4.2 Site-Level and Sub-Regional Trajectories
+
+Individual index beaches exhibited distinct trajectories and relative contributions to total monitored reproductive female abundance (Table 1):
+
+- **Bird's Head Peninsula, West Papua (`r sprintf("%.1f%%", share_bh)` of monitored $N_t$):** Jeen Yessa (`r jy$stats$span`) declined at **`r fmt_trend(jy)`** ($N_t =$ `r fmt_nt(jy, digits = 1)`), and Jeen Syuab (`r js$stats$span`) declined at **`r fmt_trend(js)`** ($N_t =$ `r fmt_nt(js, digits = 1)`). MARSS pooling tests supported combining both beaches into a Bird's Head composite (Appendix A).
+- **Buru Island, Maluku Province (`r sprintf("%.1f%%", share_buru)` of monitored $N_t$):** Over `r wam$stats$span`, individual beaches diverged strongly ($P = 0.997$; Appendix A): Waenibe increased at **`r fmt_trend(wae)`** ($N_t =$ `r fmt_nt(wae, digits = 1)`), Wamlana remained essentially flat at **`r fmt_trend(wam)`** ($N_t =$ `r fmt_nt(wam, digits = 1)`), and Waspait declined at **`r fmt_trend(was)`** ($N_t =$ `r fmt_nt(was, digits = 1)`).
+- **Solomon Islands (`r sprintf("%.1f%%", share_si)` of monitored $N_t$, $CF = 7.4$):** Haevo on Isabel Island (`r hae$stats$span`) increased at **`r fmt_trend(hae)`** ($N_t =$ `r fmt_nt(hae, digits = 1)`). In Western Province (`2002–2024`), Baniata on Rendova Island increased at **`r fmt_trend(ban)`** ($N_t =$ `r fmt_nt(ban, digits = 1)`), and the combined Tetepare unit (Qeuru + Tofa) increased at **`r fmt_trend(tet)`** ($N_t =$ `r fmt_nt(tet, digits = 1)`).
+
+```{r}
+#| label: tbl-lb-site-summary
+#| tbl-cap: "Unified Stan state-space model estimates of annual population trend (%/yr, 95% CI), total adult reproductive female abundance (Nt, 95% CI), terminal-season nests and nesters, and abundance share (%) across the eight contemporary West Pacific leatherback index beaches (Solomon Islands CF = 7.4; Indonesia CF = 5.5 ± 1.6)."
+
+tbl1 <- dc$site_tab %>%
+  mutate(
+    Beach = clean_site_name(Target),
+    Trend = sprintf("%+.2f%%\n(%+.2f%% to %+.2f%%)", Pct_Annual_Med, Pct_Annual_LCI, Pct_Annual_UCI),
+    Nt    = sprintf("%s\n(%s–%s)",
+                    fmt_num(Nt_Med, 1), fmt_num(Nt_LCI, 1), fmt_num(Nt_UCI, 1)),
+    Nests_fmt   = fmt_num(Final_Nests_Med, 1),
+    Nesters_fmt = fmt_num(Final_Nesters_Med, 1),
+    Share       = sprintf("%.1f%%", Abundance_Share_Pct),
+    Rhat_fmt    = sprintf("%.4f", Max_Rhat)
+  ) %>%
+  select(
+    `Index Beach`         = Beach,
+    Span                  = Span,
+    `Trend (95% CI)`      = Trend,
+    `Nt Females (95% CI)` = Nt,
+    `Final\nNests`        = Nests_fmt,
+    `Final\nNesters`      = Nesters_fmt,
+    `Share\n(%)`          = Share,
+    `Max\nR-hat`          = Rhat_fmt
+  )
+
+fmt_pifsc_table(
+  tbl1,
+  col_widths  = c(1.12, 0.80, 1.43, 1.15, 0.52, 0.54, 0.44, 0.50),
+  align_right = 5:8,
+  font_size   = 9.0,
+  digits      = c(0, 0, 0, 0, 1, 1, 0, 4)
+)
+```
+
+### 4.3 Seasonal Nesting Cohorts (Mid-Year vs. End-Year)
+
+At monthly-monitored beaches across Indonesia and Isabel Island (six index beaches), leatherbacks exhibit two seasonal peaks corresponding to mid-year (April–September) and end-year (October–March) cohorts (`r seas_fig_ref`):
+
+- **Mid-Year Cohort (Apr–Sep):** Across `r lb_mid_full$stats$span`, pooled mid-year nesting changed by **`r fmt_trend(lb_mid_full)`** ($N_t =$ `r fmt_nt(lb_mid_full, digits = 1)`). Over the recent `r lb_mid_3ri$stats$span` window, the pooled mid-year trend was **`r fmt_trend(lb_mid_3ri)`** ($N_t =$ `r fmt_nt(lb_mid_3ri, digits = 1)`).
+- **End-Year Cohort (Oct–Mar):** Across `r lb_end_full$stats$span`, pooled end-year nesting changed by **`r fmt_trend(lb_end_full)`** ($N_t =$ `r fmt_nt(lb_end_full, digits = 1)`). Over `r lb_end_3ri$stats$span`, the pooled end-year trend was **`r fmt_trend(lb_end_3ri)`** ($N_t =$ `r fmt_nt(lb_end_3ri, digits = 1)`).
+
+MARSS seasonal checks indicated compatible mid-year and end-year trajectories at Bird's Head ($P = 0.824$) and Haevo ($P = 0.896$), but divergent seasonal trajectories across Buru Island ($P = 0.912\text{–}0.985$), where end-year nesting declined while mid-year nesting increased at Waenibe and Wamlana (Appendix A). Sustaining year-round monitoring is therefore essential so single-season surveys do not mask cohort-specific declines.
+
+```{r}
+#| label: fig-lb-seasonal-composition
+#| fig-cap: "Seasonal distribution of West Pacific leatherback nesting activity across the six contemporary index beaches with monthly monitoring (Jeen Yessa, Jeen Syuab, Wamlana, Waspait, Waenibe, and Haevo), showing (A) site-level mid-year (April–September) vs. end-of-year (October–March) nesting splits and (B) the pooled index split."
+#| fig-alt: "Two-panel stacked bar figure comparing mid-year (April–September) versus end-of-year (October–March) leatherback nesting percentages across six monthly-monitored index beaches. Panel A shows site-level splits for each beach, and Panel B shows the pooled index split of 69.5 percent mid-year and 30.5 percent end-of-year."
+
+if (has_fig6) {
+  knitr::include_graphics("../figures/Fig6_LB_Seasonal_Composition.png")
+}
+```
+
+```{r}
+#| label: fig-lb-seasonal-pooled
+#| fig-cap: "Pooled West Pacific leatherback seasonal trajectories across six monthly-monitored index beaches comparing mid-year (Apr–Sep) and end-year (Oct–Mar) cohorts over the full series (2001–2025) and recent three remigration intervals (2017–2025)."
+#| fig-alt: "Four-panel time-series figure comparing pooled mid-year and end-year leatherback nest counts across six monthly-monitored beaches. Top panels show 2001–2025 trajectories (-2.70 percent per year mid-year; +3.31 percent per year end-year). Bottom panels show 2017–2025 trajectories (+4.02 percent per year mid-year; +0.60 percent per year end-year)."
+
+knitr::include_graphics("../figures/Fig_LB_Seasonal_Pooled_Full_vs_3RI.png")
+```
+
+### 4.4 Biological and Demographic Parameters
+
+Quantitative abundance and trend estimations rely strictly on clutch frequency ($CF$), which converts annual nest counts into annual nesters, and remigration interval ($RI$), which scales rolling nester sums into total reproductive adult female abundance ($N_t$). Following Tapilatu et al. (2013), Martin et al. (2020), and Pita et al. (2026), Indonesian rookeries use $CF = 5.5 \pm 1.6$ clutches/season, whereas Solomon Islands rookeries use site-specific $CF = 7.4$ clutches/season; all sites use $RI = 3.06 \pm 0.50$ years (Lontoh 2014). Other vital rates provide biological context (Table 2).
+
+```{r}
+#| label: tbl-lb-bio-params
+#| tbl-cap: "Biological and demographic parameters for the West Pacific leatherback DPS, distinguishing direct model inputs (CF, RI) from contextual life-history values."
+
+tbl2 <- data.frame(
+  Parameter = c(
+    "Clutch Frequency (CF) — Indonesia",
+    "Clutch Frequency (CF) — Solomon Islands",
+    "Remigration Interval (RI)",
+    "Adult female survival",
+    "Juvenile survival",
+    "Adult female size",
+    "Clutch size",
+    "Age at sexual maturity"
+  ),
+  Value = c(
+    "5.5 ± 1.6 clutches / season",
+    "7.4 clutches / season",
+    "3.06 ± 0.50 years",
+    "0.893",
+    "0.810",
+    "142.7 cm SCL",
+    "77.9 eggs (65–95 eggs)",
+    "16.1 years"
+  ),
+  `Primary Reference` = c(
+    "Tapilatu et al. 2013; Martin et al. 2020",
+    "Pita et al. 2026",
+    "Lontoh 2014; Martin et al. 2020",
+    "Dutton et al. 2005; Martin et al. 2020",
+    "Jones et al. 2012; Martin et al. 2020",
+    "Jones et al. 2011; Tapilatu and Tiwari 2007",
+    "Tapilatu and Tiwari 2007; NMFS and USFWS 2020",
+    "Jones et al. 2011; Avens et al. 2020"
+  ),
+  check.names = FALSE
+)
+
+fmt_pifsc_table(
+  tbl2,
+  col_widths = c(2.20, 1.90, 2.40),
+  font_size  = 9.0
+)
+```
+
+### 4.5 Analytical Methodology
+
+Candidate time series were screened prior to modeling using three ESA-aligned criteria: $\ge 9$ observed seasons (three remigration intervals), $\le 1$ consecutive missing season internally, and a final observation within one remigration interval of 2025. Population trends and $N_t$ were estimated using a unified Bayesian state-space model (`ane_common_currency.stan`) fitted via Hamiltonian Monte Carlo in Stan (4 chains; 1,000 warmup and 2,000 sampling iterations). All leatherback models converged with maximum Gelman–Rubin R-hat $\le$ `r sprintf("%.4f", max_rhat_lb)`.
+
+For monthly datasets (Bird's Head, Buru, and Isabel), discrete Fourier harmonic terms (12-month period; 6-month period for bimodal Jeen Syuab) account for seasonal nesting phenology while skipping missing months directly in the marginalized Gaussian likelihood. Annual latent nests are scaled to nesters using $CF = 5.5 \pm 1.6$ (Indonesia) or $CF = 7.4$ (Solomon Islands) and to $N_t$ via a four-year rolling mean multiplied by $RI = 3.06 \pm 0.50$ years. Spatial and seasonal pooling compatibility was evaluated via unrestricted MARSS models in Stan using leave-one-out cross-validation ($\Delta\text{ELPD}$) and $P(|\Delta r| > 2\%/\text{yr}) > 0.90$ (Appendix A).
+
+### 4.6 Data Quality and Uncertainty
+
+Key uncertainties include: (1) unquantified nesting outside the eight index beaches (e.g., Huon Coast and Bougainville Island in Papua New Guinea; Litogahira and Lilika Beach on Isabel Island); (2) wide credible intervals on shorter 9-year series from Buru Island; (3) the ~16-year maturation lag between juvenile pelagic bycatch mortality and subsequent nesting beach counts; and (4) interannual oceanographic variability (e.g., El Niño–Southern Oscillation) altering foraging success and remigration intervals (Benson et al. 2011; Lontoh 2014; Martin et al. 2020).
+
+## 5. Spatial Ecology and Habitat Use
+
+### 5.1 Overview
+
+Understanding the spatial ecology of the West Pacific leatherback DPS has relied primarily on satellite telemetry studies of nesting females, supplemented by turtles tagged at foraging areas in the California Current Ecosystem (Benson et al. 2011). Comparatively little is known about the movements and habitat use of adult males and juveniles. Satellite telemetry remains the primary tool for identifying migratory pathways, foraging habitats, and connectivity among nesting populations and management jurisdictions (Dutton et al. 2007; Benson et al. 2011).
+
+### 5.2 Inter-nesting Habitat Use
+
+During the nesting season, female leatherbacks remain associated with marine habitats surrounding nesting beaches while completing successive nesting events, although inter-nesting movements can extend hundreds of kilometers across coastal and shelf habitats depending on local oceanographic conditions (Hitipeuw et al. 2007; Benson et al. 2007a,b). Protection of nesting beaches and adjacent marine habitats provides important conservation benefits for reproductive females (Hitipeuw et al. 2007; Pita et al. 2026).
+
+### 5.3 Post-nesting Migrations and Habitat Use
+
+Following nesting, West Pacific leatherback females undertake extensive migrations connecting nesting beaches with distant foraging habitats throughout the Pacific and, occasionally, Indian Oceans (`r telem_fig_ref`; Benson et al. 2011; Bailey et al. 2012). Mid-year nesters (April–September) generally migrate northward or eastward toward temperate foraging habitats in the Kuroshio Extension, central North Pacific, and California Current Ecosystem, or remain within tropical habitats of the South China, Sulu, and Sulawesi seas. End-year nesters (October–March) generally disperse southward or westward into the Coral Sea, Tasman Sea, waters surrounding New Zealand, and occasionally into the Indian Ocean. Indonesian seas—including the Java, Flores, Molucca, Halmahera, Ceram, Banda, and Arafura seas—also support inter-nesting movements, migration, and post-nesting residency.
+
+```{r}
+#| label: fig-lb-telemetry
+#| fig-cap: "Satellite telemetry tracks of post-nesting West Pacific leatherbacks illustrating major migratory pathways and habitat use, with blue tracks representing mid-year nesters (April–September) and orange tracks representing end-year nesters (October–March)."
+#| fig-alt: "Map of the Indo-Pacific showing satellite telemetry tracks from deployment locations in Indonesia, Papua New Guinea, and the Solomon Islands. Blue tracks (mid-year nesters) extend northeast across the North Pacific to the Hawaiian Islands and U.S. West Coast, while orange tracks (end-year nesters) extend south into the Coral and Tasman seas around Australia and New Zealand, with one track entering the Indian Ocean."
+
+if (file.exists("../figures/Fig8_LB_Telemetry_Migrations.png")) {
+  knitr::include_graphics("../figures/Fig8_LB_Telemetry_Migrations.png")
+}
+```
+
+## 6. Genetics and Stock Structure
+
+The West Pacific leatherback DPS is genetically distinct from leatherback populations in other ocean basins (Dutton et al. 1999; NMFS and USFWS 2020). Range-wide mitochondrial DNA (mtDNA) analyses across Indonesia, Papua New Guinea, and the Solomon Islands identified six haplotypes—including a common haplotype unique to the region—with no significant differences in haplotype frequencies among sampled rookeries, supporting interpretation of the DPS as a broadly connected regional metapopulation (Dutton et al. 2007).
+
+Recent genomic analyses of mid-year and end-year nesting cohorts within West Papua using mtDNA, microsatellites, genome-wide SNPs, and whole-genome sequencing found no evidence of genetic differentiation among cohorts, indicating they currently function as a single management unit (Toha et al. 2025). Comparable genome-wide studies have not yet been conducted across all major nesting assemblages in Indonesia, Papua New Guinea, and the Solomon Islands. Along the western margin of the region, genetic analyses of leatherbacks nesting in Sumatra documented high genetic diversity and differentiation from both Indian Ocean and West Pacific assemblages, suggesting historical or contemporary connectivity across that boundary (As-singkily et al. 2025).
+
+## 7. Threats and Conservation Status
+
+### 7.1 Threat Tracking Framework
+
+Previous status reviews have evaluated threats affecting the West Pacific leatherback DPS in detail (NMFS and USFWS 2020; Martin et al. 2020). To support comparisons across future assessment cycles, Table 3 summarizes major threats, affected life stages, potential demographic effects, and monitoring indicators.
+
+```{r}
+#| label: tbl-lb-threats
+#| tbl-cap: "Major threats affecting the West Pacific leatherback DPS, associated life stages, potential demographic effects, and monitoring indicators."
+
+tbl3 <- data.frame(
+  Threat = c(
+    "Harvest of turtles and eggs",
+    "Fisheries bycatch",
+    "Elevated temperatures and climate change",
+    "Habitat loss and modification",
+    "Nest predation",
+    "Pollution and marine debris",
+    "Vessel interactions"
+  ),
+  `Affected life stages` = c(
+    "Eggs; nesting females; juveniles and adults at sea",
+    "Juveniles; adults",
+    "Eggs; hatchlings",
+    "Eggs; hatchlings",
+    "Eggs; hatchlings",
+    "Juveniles; adults",
+    "Juveniles; adults"
+  ),
+  `Potential demographic effects` = c(
+    "Reduced reproductive output and survival",
+    "Injury and reduced survival",
+    "Reduced hatching success; altered hatchling sex ratios",
+    "Loss of viable nest sites and reproductive output",
+    "Reduced hatching and emergence success",
+    "Injury; impaired condition; mortality",
+    "Injury and mortality"
+  ),
+  `Potential monitoring indicators` = c(
+    "Nests or eggs harvested; turtles taken by site and year",
+    "Observed interactions; estimated captures and mortality by fishery",
+    "Sand and nest temperatures; hatching success; inferred or measured sex ratios",
+    "Nest loss to erosion or inundation; beach width and shoreline change",
+    "Depredated nests; predator-control effort",
+    "Documented ingestion and entanglement",
+    "Documented vessel strikes"
+  ),
+  check.names = FALSE
+)
+
+fmt_pifsc_table(
+  tbl3,
+  col_widths = c(1.25, 1.35, 1.75, 2.15),
+  font_size  = 9.0
+)
+```
+
+### 7.2 Major Threats and Monitoring Considerations
+
+Direct harvest of nesting females and eggs has historically contributed to declines across the West Pacific leatherback nesting range (Hitipeuw et al. 2007; Tapilatu et al. 2013; Pakiding et al. 2020). On Buru Island, 139 nests were documented as illegally harvested during 2017–2024, with annual recorded harvest declining from 114 nests in 2017 to zero in 2024 following beach monitoring and protection (Ningrum 2025). At sea, a longstanding subsistence hunt in the Kei Islands, Indonesia, took ~200 turtles annually in the 1990s (Suarez and Starbird 1995) and 103 turtles in 2017, declining to 2–22 turtles annually from 2019 through 2025 following community harvest-reduction efforts.
+
+Incidental capture in pelagic longline and coastal fisheries continues to affect leatherbacks along migratory corridors and foraging grounds. In the Hawaiʻi-based shallow-set longline fishery, gear modifications and regulatory measures have been associated with an approximately 84% reduction in leatherback bycatch rates (Swimmer et al. 2017; Martin et al. 2020), whereas the deep-set fishery has substantially lower observer coverage (NMFS 2023; NOAA Fisheries 2026). Interactions have also been documented in Taiwanese tuna longline fleets (Huang 2015), New Zealand surface longline fisheries (Dunn et al. 2023), and southeastern Australian foraging waters (Hays et al. 2023). Elevated sand temperatures at West Papua beaches (Tapilatu and Tiwari 2007; Tapilatu 2014), marine debris, and vessel strikes remain additional stressors requiring standardized tracking (NMFS and USFWS 2020).
+
+## 8. Key Data Gaps and Priorities
+
+Key priorities for future assessment cycles include:
+
+1. **Nesting distribution and DPS-wide abundance:** Updating the regional inventory of nesting beaches (last synthesized in Dutton et al. 2007) and estimating the proportion of DPS-wide nesting represented by the eight index beaches.
+2. **Expanded long-term monitoring:** Sustaining year-round monitoring on Buru and Isabel islands and extending consistent multi-year surveys to underrepresented sites (e.g., Sosoilo, Sasakolo, Litogahira, Lilika Beach, Havila, Retavo, Huon Coast, and southern Bougainville).
+3. **Population-specific demographic parameters:** Refining site-specific clutch frequency ($CF$), remigration intervals ($RI$), survival rates, and age at maturity across sub-regions.
+4. **Movement and habitat use:** Expanding contemporary telemetry across nesting cohorts, foraging areas (e.g., Kei Islands), adult males, and juveniles.
+5. **Fisheries interactions and environmental drivers:** Quantifying post-release mortality in pelagic longline fisheries, monitoring direct harvest, and integrating oceanographic covariates into trend models.

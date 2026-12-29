@@ -1,0 +1,36 @@
+project:
+  type: book
+  output-dir: _book
+  post-render: R/add_cover_page.R
+
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+
+book:
+  title: "North Pacific Loggerhead Turtle (*Caretta caretta*) Distinct Population Segment: Population Status and Trend Assessment"
+  author: "Wang, J., Gaos, A., Ortega, A., Martin, S., Seminoff, J., Liles, M., Matsuzawa, Y., and Ishihara, T."
+  date: today
+  date-format: "MMMM YYYY"
+  chapters:
+    - index.qmd
+    - ExecutiveSummary.qmd
+    - MainBodyText.qmd
+    - LiteratureCited.qmd
+    - Appendix.qmd
+
+crossref:
+  chapters: false
+
+bibliography: references.bib
+csl: apa.csl
+
+format:
+  docx:
+    reference-doc: OFFICIAL_PIFSC_Tech_Memo_Template_Apr_2025.docx
+    toc: false
+    number-sections: false
+    fig-width: 6.5
+    fig-dpi: 300

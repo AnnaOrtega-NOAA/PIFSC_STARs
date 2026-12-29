@@ -1,0 +1,135 @@
+# Appendix A: Statistical Methodology and Diagnostics {.unnumbered}
+
+```{r}
+#| label: setup-appendix-cc
+#| include: false
+
+source("R/load_cc_results.R")
+cc <- load_cc_results("../data")
+
+clean_label_cc <- function(x) {
+  x <- gsub("_", " ", x)
+  dplyr::recode(
+    x,
+    "STAJ Combined"    = "Yakushima Pooled (STAJ)",
+    "COMPATIBLE"       = "Compatible",
+    "DIVERGENT TRENDS" = "Divergent trends",
+    "DIVERGENT_TRENDS" = "Divergent trends",
+    .default = x
+  )
+}
+```
+
+## A.1 Time-Series Screening Criteria (3-RI, $\le 1$-Year Internal Gap, Recency)
+
+Candidate North Pacific loggerhead monitoring series were screened against three criteria: (1) minimum length of three remigration intervals ($\ge 9$ observed seasons), (2) maximum internal gap of $\le 1$ consecutive missing season, and (3) recency within one remigration interval (~3.3 years) of 2025. Reduced monitoring effort during 2021 at Yotsusehama was accommodated as a 1-year internal gap directly in the state-space likelihood.
+
+```{r}
+#| label: tbl-app-eligibility-cc
+#| tbl-cap: "Eligibility screening results for North Pacific loggerhead index nesting series under the 3-RI (≥ 9 seasons) and 1-year internal gap criteria."
+
+if (!is.null(cc$elig_tab)) {
+  elig_clean <- cc$elig_tab %>%
+    mutate(
+      Beach    = clean_label_cc(Beach),
+      Eligible = ifelse(Passes_Rule, "Pass", "Fail")
+    ) %>%
+    select(
+      Beach,
+      Span,
+      `Total Obs. Yrs` = Total_Obs_Years,
+      `Obs. in Span`   = Obs_Yrs_In_Span,
+      `Missing Yrs`    = Missing_Yrs,
+      `Max Gap`        = Max_Consec_Gap,
+      `3-RI Rule`      = Eligible
+    )
+
+  fmt_pifsc_table(
+    elig_clean,
+    col_widths  = c(1.50, 1.00, 0.80, 0.80, 0.80, 0.80, 0.80),
+    align_right = 3:6,
+    font_size   = 9.0
+  )
+}
+```
+
+## A.2 Unified Bayesian State-Space Model (Stan)
+
+Population trends and adult female abundance ($N_t$) were estimated using `ane_common_currency.stan` via Hamiltonian Monte Carlo in Stan (4 parallel chains; 1,000 warmup and 2,000 sampling iterations; `adapt_delta = 0.95`; `max_treedepth = 12`). Latent log-scale annual nesters $\eta_t$ evolve as a stochastic exponential random walk:
+
+$$\eta_1 = \eta_0, \quad \eta_t = \eta_{t-1} + r + \sigma_{\text{proc}} z_{t-1}, \quad z_{t-1} \sim \mathcal{N}(0, 1)$$
+
+Annual percent change is $(e^r - 1) \times 100$. Missing counts (e.g., 2021) are skipped directly in the marginalized Gaussian observation likelihood without two-stage pre-imputation. Total reproductive females $N_t$ are computed as a four-year rolling mean of annual nesters scaled by $CF = 4.6$ clutches/female/season and $RI = 3.3$ years.
+
+## A.3 Benchmark Comparison: Two-Stage JAGS vs. Unified Stan
+
+```{r}
+#| label: tbl-app-jags-vs-stan-cc
+#| tbl-cap: "Benchmark comparison between the legacy two-stage JAGS workflow and the unified Stan state-space model across matched North Pacific loggerhead targets."
+
+if (!is.null(cc$jags_tab)) {
+  jags_clean <- cc$jags_tab %>%
+    mutate(
+      Target         = clean_label_cc(Target),
+      JAGS_Trend_fmt = sprintf("%+.2f", JAGS_Pct_Med),
+      Stan_Trend_fmt = sprintf("%+.2f", Stan_Pct_Med),
+      JAGS_Nt_fmt    = fmt_num(JAGS_Nt_Med, 1),
+      Stan_Nt_fmt    = fmt_num(Stan_Nt_Med, 1),
+      JAGS_Rhat_fmt  = sprintf("%.4f", JAGS_Max_Rhat),
+      Stan_Rhat_fmt  = sprintf("%.4f", Stan_Max_Rhat)
+    ) %>%
+    select(
+      Target, Span,
+      `JAGS Trend (%)` = JAGS_Trend_fmt,
+      `Stan Trend (%)` = Stan_Trend_fmt,
+      `JAGS Nt`        = JAGS_Nt_fmt,
+      `Stan Nt`        = Stan_Nt_fmt,
+      `JAGS R-hat`     = JAGS_Rhat_fmt,
+      `Stan R-hat`     = Stan_Rhat_fmt
+    )
+
+  fmt_pifsc_table(
+    jags_clean,
+    col_widths  = c(1.45, 0.95, 0.70, 0.70, 0.65, 0.65, 0.70, 0.70),
+    align_right = 3:8,
+    font_size   = 9.0
+  )
+}
+```
+
+## A.4 Multivariate State-Space (MARSS) Spatial Pooling Diagnostics
+
+Spatial pooling compatibility across the three Yakushima index beaches was evaluated by comparing the pooled Stan model against an unrestricted MARSS model estimating site-specific trends ($r_k$), using leave-one-out cross-validation ($\Delta\text{ELPD}$) and $P(|\Delta r| > 2\%/\text{yr}) > 0.90$.
+
+```{r}
+#| label: tbl-app-marss-spatial-cc
+#| tbl-cap: "MARSS spatial pooling diagnostics for the Yakushima Island North Pacific loggerhead index complex."
+
+if (!is.null(cc$marss_spat)) {
+  spat_clean <- cc$marss_spat %>%
+    mutate(
+      Target   = clean_label_cc(Target),
+      Decision = clean_label_cc(MARSS_Pooling_Decision),
+      ELPD_fmt = sprintf("%.2f", Delta_ELPD_Sep_Minus_Pool),
+      SE_fmt   = sprintf("%.2f", SE_Diff),
+      Prob_fmt = sprintf("%.3f", Prob_Trend_Diff_Gt_2pct),
+      Rhat_fmt = sprintf("%.4f", Sep_Max_Rhat)
+    ) %>%
+    select(
+      Target, Span,
+      Sites          = N_Sites,
+      `Delta ELPD`   = ELPD_fmt,
+      SE             = SE_fmt,
+      `P(|dr| > 2%)` = Prob_fmt,
+      Decision,
+      `Max R-hat`    = Rhat_fmt
+    )
+
+  fmt_pifsc_table(
+    spat_clean,
+    col_widths  = c(1.40, 0.95, 0.45, 0.70, 0.55, 0.80, 0.95, 0.70),
+    align_right = c(3:6, 8),
+    font_size   = 9.0
+  )
+}
+```

@@ -1,0 +1,338 @@
+# Main Body Text {.unnumbered}
+
+```{r}
+#| label: setup-main-body-cc
+#| include: false
+
+source("R/load_cc_results.R")
+cc <- load_cc_results("../data")
+
+lh_full <- cc$pooled_tab %>% filter(Target == "LH_STAJ_Full") %>% slice(1)
+lh_3ri  <- cc$pooled_tab %>% filter(Target == "LH_STAJ_3RI")  %>% slice(1)
+
+ina <- cc$site_tab %>% filter(Target == "Inakahama")   %>% slice(1)
+mae <- cc$site_tab %>% filter(Target == "Maehama")     %>% slice(1)
+yot <- cc$site_tab %>% filter(Target == "Yotsusehama") %>% slice(1)
+
+max_rhat_cc <- max(cc$pooled_tab$Max_Rhat, cc$site_tab$Max_Rhat, na.rm = TRUE)
+```
+
+## 1. Introduction
+
+This assessment evaluates the population status, nesting abundance, and demographic trends of the North Pacific (NP) Ocean Distinct Population Segment (DPS) of the loggerhead sea turtle (*Caretta caretta*) under the U.S. Endangered Species Act (ESA). Synthesizing historical context and methodologies from previous status reviews and assessments (NMFS and USFWS 2007, 2020, 2025; Conant et al. 2009; Martin et al. 2020), this update incorporates an additional decade of nesting data (2016–2025), extending the analytical time series from 1986–2015 to 40 years (1986–2025; excluding 2021 due to inconsistent monitoring effort) across the Nagatahama index nesting beach complex (Inakahama, Maehama, and Yotsusehama) on Yakushima Island, Japan, and transitions from a two-stage JAGS workflow to a unified Bayesian state-space model in Stan.
+
+## 2. DPS Definition and Scope
+
+The global population structure of the loggerhead sea turtle was evaluated by a joint NOAA/USFWS Biological Review Team (BRT) in the 2009 Status Review (Conant et al. 2009), which determined that loggerhead turtles globally comprise nine discrete and biologically significant population segments. Following this review, NMFS and USFWS formally established and listed the North Pacific Ocean Loggerhead DPS as Endangered under the ESA in 2011 (76 FR 58868).
+
+The NP loggerhead DPS is reproductively and geographically isolated from conspecifics, originating almost exclusively from nesting beaches in Japan and demonstrating distinct genetic divergence from populations in other ocean basins (Conant et al. 2009). Extensive flipper tagging and satellite telemetry datasets show that individuals originating from Japanese rookeries remain north of the Equator throughout their entire multi-decade life cycle, confirming that the DPS occupies a unique ecological setting and that its extirpation would represent an irreplaceable loss resulting in a significant gap in the range of the taxon. Within the DPS, substantial population structure exists among Japanese nesting assemblages, representing isolated management units despite broad connectivity throughout their marine range (Matsuzawa et al. 2016; NMFS and USFWS 2020).
+
+The geographic scope of the DPS encompasses the entire North Pacific Ocean basin, bounded by the Equator to the south and 60° N latitude to the north (Figure 1). This expansive range reflects trans-Pacific life-cycle movements connecting Japanese nesting beaches, oceanic developmental habitats across the central North Pacific, neritic developmental grounds off northwestern Mexico and the southwestern United States, and subadult and adult foraging habitats in the western North Pacific.
+
+```{r}
+#| label: fig-lh-dps-boundary
+#| fig-cap: "Geographic range of the North Pacific Ocean loggerhead sea turtle Distinct Population Segment (DPS), bounded by the Equator to the south and 60° N latitude to the north (adapted from NMFS and USFWS 2020)."
+#| fig-alt: "Map of the North Pacific Ocean showing the North Pacific Ocean Loggerhead DPS boundary shaded in green from the Equator to 60 degrees North latitude, spanning from Southeast Asia and Japan across the North Pacific to North America."
+
+if (file.exists("../figures/Fig1_LH_DPS_Boundary.png")) {
+  knitr::include_graphics("../figures/Fig1_LH_DPS_Boundary.png")
+}
+```
+
+## 3. Nesting Sites
+
+Loggerhead nesting in the North Pacific occurs almost exclusively in Japan, distributed across numerous beaches throughout the Japanese archipelago (Kamezaki et al. 2003; Conant et al. 2009; Figure 2). Yakushima Island supports one of the largest nesting aggregations in the North Pacific, historically accounting for 40% to 50% of nationwide nesting (Kamezaki et al. 2003; Matsuzawa et al. 2016). Much of the island's nesting is concentrated along the Nagatahama beach complex on the northwest coast, comprising three index beaches: **Inakahama** (1986–2025), **Maehama** (1989–2025), and **Yotsusehama** (1999–2025).
+
+Because consistent, long-term monitoring data are available across Nagatahama through the Sea Turtle Association of Japan (STAJ), Umigame-kan, and the Local Community Liaison Council on Yakushima Island, this three-beach complex serves as the principal demographic index for evaluating long-term population trends (Martin et al. 2020). Mainland Japan and Ryukyu Island rookeries account for the remaining 50% to 60% of annual nesting effort, for which comparable long-term standardized monitoring series are not currently available for unified modeling.
+
+```{r}
+#| label: fig-lh-nesting-sites
+#| fig-cap: "Geographic distribution and relative abundance of loggerhead sea turtle nesting in Japan, based on 2010 nesting data compiled by the Sea Turtle Association of Japan (STAJ). Circle sizes represent annual nest abundance, with Yakushima Island (red) supporting the Nagatahama index complex (Inakahama, Maehama, and Yotsusehama). Adapted from Matsuzawa et al. (2016)."
+#| fig-alt: "Map of Japan and the Ryukyu Islands showing loggerhead nesting sites scaled by 2010 annual nest counts, with Yakushima Island highlighted in red."
+
+if (file.exists("../figures/Fig2_LH_Nesting_Sites.png")) {
+  knitr::include_graphics("../figures/Fig2_LH_Nesting_Sites.png")
+}
+```
+
+## 4. Population Status and Trends
+
+### 4.1 Abundance and Trends
+
+Population abundance for the NP loggerhead DPS is evaluated as an index of total adult reproductive females ($N_t$), derived from a four-year rolling mean of model-estimated annual nesters scaled by the regional remigration interval ($RI = 3.3$ years) and clutch frequency ($CF = 4.6$ nests/female/season) (Martin et al. 2020).
+
+Across the pooled Yakushima index complex (Inakahama, Maehama, and Yotsusehama), the unified Stan state-space model contrasts the 40-year record with the most recent three remigration intervals (Figure 3):
+
+- **Full Series (`r lh_full$Span`, 3 Yakushima index beaches):** The pooled trajectory changed at **`r fmt_trend_row(lh_full)`**, with current total adult reproductive female abundance estimated at **`r fmt_nt_row(lh_full, digits = 1)`** (`r fmt_num(lh_full$Final_Nesters_Med, 1)` annual nesters; `r fmt_num(lh_full$Final_Nests_Med, 1)` nests in the terminal 2025 season). Because the 95% credible interval spans zero, the multi-decadal trajectory cannot be statistically distinguished from a stationary state, though the series exhibits pronounced decadal oscillations—peaking during 2012–2013 before declining to a plateau through 2025.
+- **Most-Recent 3 Remigration Intervals (`r lh_3ri$Span`, 3 Yakushima index beaches):** Over the recent ~10-year window, the pooled trajectory changed at **`r fmt_trend_row(lh_3ri)`**, with current abundance estimated at **`r fmt_nt_row(lh_3ri, digits = 1)`** (`r fmt_num(lh_3ri$Final_Nesters_Med, 1)` annual nesters; `r fmt_num(lh_3ri$Final_Nests_Med, 1)` nests).
+
+```{r}
+#| label: fig-lh-staj-full-vs-3ri
+#| fig-cap: "Pooled North Pacific loggerhead nesting trajectories across the Yakushima Island index complex (Inakahama, Maehama, and Yotsusehama) for (A) the full 1986–2025 series and (B) the most recent three remigration intervals (2016–2025). Open triangle indicates 2021 excluded due to inconsistent monitoring effort."
+#| fig-alt: "Two-panel time-series figure comparing pooled Yakushima loggerhead annual nest counts. Panel A (1986–2025) shows a trend of +1.64 percent per year with Nt equal to 1,090 females. Panel B (2016–2025) shows a trend of -3.55 percent per year with Nt equal to 1,075 females."
+
+if (file.exists("../figures/Fig_LH_STAJ_Full_vs_3RI.png")) {
+  knitr::include_graphics("../figures/Fig_LH_STAJ_Full_vs_3RI.png")
+}
+```
+
+### 4.2 Site-Level Trajectories and Rookery Contributions
+
+Individual beaches within the Nagatahama complex exhibited distinct trajectories and relative contributions to monitored Yakushima reproductive female abundance (Figure 4; Table 1). Because multivariate state-space (MARSS) heterogeneity tests flagged divergent site-level trends within the pooled complex ($P(|\Delta r| > 2\%/\text{yr}) = 0.966$; Appendix A), pooled $N_t$ is best interpreted as a summed abundance index across the three index beaches while site-level trajectories are evaluated individually:
+
+- **Inakahama (`r ina$Span`):** Changed at **`r fmt_num(ina$Pct_Annual_Med, 2)`%/yr** (`r sprintf("%+.2f%% to %+.2f%%", ina$Pct_Annual_LCI, ina$Pct_Annual_UCI)`), supporting **`r fmt_num(ina$Nt_Med, 1)` adult females** (`r fmt_num(ina$Nt_LCI, 1)`–`r fmt_num(ina$Nt_UCI, 1)`), or approximately 53% of monitored Yakushima abundance.
+- **Maehama (`r mae$Span`):** Remained essentially flat at **`r fmt_num(mae$Pct_Annual_Med, 2)`%/yr** (`r sprintf("%+.2f%% to %+.2f%%", mae$Pct_Annual_LCI, mae$Pct_Annual_UCI)`), supporting **`r fmt_num(mae$Nt_Med, 1)` adult females** (`r fmt_num(mae$Nt_LCI, 1)`–`r fmt_num(mae$Nt_UCI, 1)`), or approximately 42% of monitored abundance.
+- **Yotsusehama (`r yot$Span`):** Changed at **`r fmt_num(yot$Pct_Annual_Med, 2)`%/yr** (`r sprintf("%+.2f%% to %+.2f%%", yot$Pct_Annual_LCI, yot$Pct_Annual_UCI)`), supporting **`r fmt_num(yot$Nt_Med, 1)` adult females** (`r fmt_num(yot$Nt_LCI, 1)`–`r fmt_num(yot$Nt_UCI, 1)`), or approximately 5% of monitored abundance.
+
+```{r}
+#| label: fig-lh-yakushima-beaches
+#| fig-cap: "Site-level Bayesian state-space trajectories for the three Yakushima Island index beaches (Inakahama, Maehama, and Yotsusehama)."
+#| fig-alt: "Multi-panel time-series figure showing annual nest counts and state-space model fits for Inakahama, Maehama, and Yotsusehama."
+
+if (file.exists("../figures/Fig3_LH_Yakushima_Trajectories.png")) {
+  knitr::include_graphics("../figures/Fig3_LH_Yakushima_Trajectories.png")
+}
+```
+
+```{r}
+#| label: tbl-lh-site-summary
+#| tbl-cap: "Unified Stan state-space model estimates of annual population trend (%/yr, 95% CI), total adult reproductive female abundance (Nt, 95% CI), terminal-season nests and nesters, and abundance share (%) across the three Yakushima Island index beaches (CF = 4.6; RI = 3.3)."
+
+site_only <- cc$site_tab %>%
+  filter(Target %in% c("Inakahama", "Maehama", "Yotsusehama"))
+
+sum_nt_sites <- sum(site_only$Nt_Med, na.rm = TRUE)
+
+tbl1_cc <- site_only %>%
+  mutate(
+    Share_Pct   = 100 * Nt_Med / sum_nt_sites,
+    Trend       = sprintf("%+.2f%%\n(%+.2f%% to %+.2f%%)", Pct_Annual_Med, Pct_Annual_LCI, Pct_Annual_UCI),
+    Nt          = sprintf("%s\n(%s–%s)",
+                          fmt_num(Nt_Med, 1), fmt_num(Nt_LCI, 1), fmt_num(Nt_UCI, 1)),
+    Nests_fmt   = fmt_num(Final_Nests_Med, 1),
+    Nesters_fmt = fmt_num(Final_Nesters_Med, 1),
+    Share_fmt   = sprintf("%.1f%%", Share_Pct),
+    Rhat_fmt    = sprintf("%.4f", Max_Rhat)
+  ) %>%
+  select(
+    `Index Beach`         = Target,
+    Span                  = Span,
+    `Trend (95% CI)`      = Trend,
+    `Nt Females (95% CI)` = Nt,
+    `Final\nNests`        = Nests_fmt,
+    `Final\nNesters`      = Nesters_fmt,
+    `Share\n(%)`          = Share_fmt,
+    `Max\nR-hat`          = Rhat_fmt
+  )
+
+fmt_pifsc_table(
+  tbl1_cc,
+  col_widths  = c(1.08, 0.82, 1.45, 1.15, 0.52, 0.54, 0.44, 0.50),
+  align_right = 5:8,
+  font_size   = 9.0
+)
+```
+
+### 4.3 Historical Context and Baseline Depletion
+
+Nesting surveys in Japan date back to the 1950s and provide essential long-term context for contemporary monitoring (Kamezaki et al. 2003). Reported nesting declined through the second half of the twentieth century, driven largely by fisheries bycatch (including historical high-seas driftnets and coastal netting), direct harvest of eggs and turtles, and beach habitat loss from coastal development (Kamezaki et al. 2003; NMFS and USFWS 2020). Nesting reached its lowest recorded levels during the late 1980s and 1990s, when annual counts across Yakushima dropped below 1,000 nests (Kamezaki et al. 2003).
+
+Nesting increased during the 2000s and reached a modern peak in 2012–2013, when total counts across Japan exceeded 15,000 nests nationwide (Matsuzawa et al. 2016; NMFS and USFWS 2025). Annual counts subsequently declined and leveled into a plateau between 2015 and 2025 (NMFS and USFWS 2025). While contemporary counts remain higher than the lows recorded in the late 1980s and 1990s, they remain below historical levels documented in the mid-twentieth century (Kamezaki et al. 2003; NMFS and USFWS 2020).
+
+### 4.4 Biological and Demographic Parameters
+
+Quantitative abundance and trend estimations rely strictly on clutch frequency ($CF$), which converts annual nest counts into annual nesters, and remigration interval ($RI$), which scales rolling nester sums into total adult reproductive female abundance ($N_t$) (Martin et al. 2020). Other vital rates provide biological context (Table 2).
+
+```{r}
+#| label: tbl-lh-bio-params
+#| tbl-cap: "Biological and demographic parameters for the North Pacific loggerhead DPS, distinguishing direct model inputs (CF, RI) from contextual life-history values."
+
+tbl2_cc <- data.frame(
+  Parameter = c(
+    "Clutch Frequency (CF)",
+    "Remigration Interval (RI)",
+    "Adult female survival",
+    "Immature oceanic survival",
+    "Adult female size",
+    "Clutch size",
+    "Age at sexual maturity"
+  ),
+  Value = c(
+    "4.6 clutches / season",
+    "3.3 years",
+    "0.88 annual (0.85–0.90)",
+    "0.82 annual",
+    "84.5 cm SCL (70–100 cm)",
+    "112 eggs (90–140 eggs)",
+    "25–35 years"
+  ),
+  `Primary Reference` = c(
+    "Hatase et al. 2002; Martin et al. 2020",
+    "Hatase et al. 2004; Martin et al. 2020",
+    "NMFS and USFWS 2020",
+    "NMFS and USFWS 2020",
+    "Kamezaki et al. 2003",
+    "Kamezaki et al. 2003",
+    "NMFS and USFWS 2020"
+  ),
+  check.names = FALSE
+)
+
+fmt_pifsc_table(
+  tbl2_cc,
+  col_widths = c(2.10, 2.00, 2.40),
+  font_size  = 9.0
+)
+```
+
+### 4.5 Analytical Methodology
+
+Candidate time series were screened prior to modeling using three ESA-aligned criteria: $\ge 9$ observed seasons (three remigration intervals), $\le 1$ consecutive missing season internally, and a final observation within one remigration interval of 2025. Population trends and $N_t$ were estimated using a unified Bayesian state-space model (`ane_common_currency.stan`) fitted via Hamiltonian Monte Carlo in Stan (4 chains; 1,000 warmup and 2,000 sampling iterations). All loggerhead models converged with maximum Gelman–Rubin R-hat $\le$ `r sprintf("%.4f", max_rhat_cc)`.
+
+Reduced monitoring effort during the 2021 season was accommodated by treating 2021 observations as missing directly in the state-space likelihood, enabling the underlying process model to estimate the latent population state without introducing sampling bias. Annual latent nests are scaled to nesters using $CF = 4.6$ and to $N_t$ via a four-year rolling mean multiplied by $RI = 3.3$ years. Spatial pooling compatibility across the three Yakushima beaches was evaluated via unrestricted MARSS models in Stan using leave-one-out cross-validation ($\Delta\text{ELPD}$) and $P(|\Delta r| > 2\%/\text{yr}) > 0.90$ (Appendix A).
+
+### 4.6 Data Quality and Uncertainty
+
+Key uncertainties include: (1) unmodeled long-term trends across Mainland Japan and Ryukyu Island rookeries, which represent 50–60% of nationwide nesting; (2) the 25–35 year maturation lag between juvenile pelagic mortality and subsequent nesting beach counts (Turner Tomaszewicz et al. 2015); (3) incomplete quantification of immature oceanic survival and alternative developmental pathways; and (4) interannual oceanographic variability altering foraging success and remigration intervals.
+
+## 5. Spatial Ecology and Habitat Use
+
+### 5.1 Overview
+
+The spatial ecology of the NP loggerhead DPS is characterized by extensive trans-Pacific movements linking Japanese nesting beaches, oceanic developmental habitats of the central North Pacific, neritic developmental habitats off northwestern Mexico, and adult foraging habitats in the western North Pacific (Nichols et al. 2000; Polovina et al. 2004, 2006; Peckham et al. 2007; Briscoe et al. 2016).
+
+### 5.2 Juvenile and Subadult Habitat Use
+
+Following emergence from Japanese nesting beaches, hatchlings enter an extended oceanic developmental period in the central North Pacific, associating with the North Pacific subtropical gyre and transition zone habitats (Polovina et al. 2000, 2004, 2006; Briscoe et al. 2016). A portion of juveniles also recruits to productive neritic foraging grounds off northwestern Mexico (Baja California Peninsula), where individuals may remain for extended periods before undertaking trans-Pacific migrations back toward the western North Pacific (Nichols et al. 2000; Peckham et al. 2007, 2008; Wingfield et al. 2011). Some immature loggerheads also utilize the Sea of Japan and adjacent waters during dispersal (Saito et al. 2015).
+
+### 5.3 Adult Migration and Foraging Habitat
+
+As loggerheads approach maturity, individuals migrate westward toward Japan and adjacent waters. Adult females return to Japanese nesting beaches and primarily utilize neritic foraging habitats in the western North Pacific, including the East China Sea, Sea of Japan, and continental shelf waters around Japan (Hatase et al. 2002, 2007; Kobayashi et al. 2011; Saito et al. 2015).
+
+### 5.4 Key Habitat Areas
+
+Three primary marine regions support the DPS across its life cycle:
+- **Central North Pacific Developmental Habitat:** Extensive pelagic developmental habitat overlapping with the Transition Zone Chlorophyll Front (TZCF) and Hawaiʻi-based longline fisheries.
+- **Northwest Mexico Developmental Habitat:** Productive neritic foraging grounds off Baja California Sur (e.g., Gulf of Ulloa, Bahia Magdalena) supporting high densities of juvenile and subadult loggerheads.
+- **Western North Pacific Subadult and Adult Habitat:** Continental shelf and coastal waters surrounding Japan and the East China Sea supporting maturing subadults and reproductive adults.
+
+## 6. Genetics and Stock Structure
+
+Genetic analyses of mtDNA samples from 12 nesting sites throughout Japan identified three distinct management units within the NP loggerhead DPS: **Mainland Japan**, **Yakushima**, and the **Ryukyu Islands** (Matsuzawa et al. 2016; Hatase et al. 2002; Watanabe et al. 2011; NMFS and USFWS 2020). Mixed-stock analyses of foraging aggregations in coastal waters around Japan indicate that western North Pacific foraging habitats support turtles originating from multiple Japanese nesting management units (Nishizawa et al. 2014; Ishihara et al. 2024), consistent with telemetry studies demonstrating broad mixing across developmental and foraging grounds (Nichols et al. 2000; Polovina et al. 2004; Saito et al. 2015).
+
+## 7. Threats and Stressors
+
+### 7.1 Overview
+
+The NP loggerhead DPS is exposed to natural and anthropogenic stressors across multiple geopolitical jurisdictions and the high seas (Conant et al. 2009; NMFS and USFWS 2020). Primary stressors include: (1) commercial and artisanal fisheries bycatch; (2) climate change and environmental variability; (3) coastal development, shoreline armoring, and artificial lighting; (4) directed poaching and artificial nest/hatchling manipulation; and (5) marine debris ingestion and entanglement.
+
+### 7.2 Fisheries Bycatch
+
+- **Central North Pacific High-Seas Fisheries:** The U.S. Hawaiʻi-based shallow-set longline fishery has achieved substantial bycatch reductions through mandatory circle hooks (18/0), finfish bait, hard interaction caps, and 100% observer coverage (<36 interactions and <6 mortalities annually; Gilman et al. 2007; Swimmer et al. 2017; NMFS 2019). In contrast, international high-seas longline fleets operate with minimal observer coverage or standardized mitigation (Wallace et al. 2013; Clarke 2017).
+- **Western Pacific Coastal Fisheries:** In coastal Japan, submerged coastal pound nets (set nets) constitute the largest domestic bycatch source, with submerged chambers causing near-100% drowning mortality on foraging subadults and adults (Ishihara et al. 2014; NMFS and USFWS 2020). High-effort coastal gillnet, trawl, and East China Sea fisheries impose additional unquantified mortality (Takeshita 2006; Kobayashi et al. 2011).
+- **Eastern Pacific Artisanal Fisheries:** Small-scale bottom-set gillnet and demersal longline fleets off Baja California Sur, Mexico (e.g., Gulf of Ulloa) historically killed 1,000–2,000 developmental subadults annually; after temporary 2016–2017 closures, strandings rebounded to >400 turtles/year following fishery resumption (Peckham et al. 2007, 2008; Seminoff et al. 2014; NMFS and USFWS 2020).
+
+### 7.3 Nesting Habitat Degradation and Modification
+
+Less than 9% of sandy coastlines in Japan remain unmodified by human infrastructure (Kamezaki et al. 2003; Matsuzawa and Kamezaki 2018). Concrete seawalls, revetments, and tetrapods block access to upper dunes and accelerate erosion, forcing females to nest in lower intertidal zones subject to tidal inundation; on Yakushima Island, three of five index beaches are armored, and at Maehama Beach erosion requires artificial relocation of nearly all clutches (STAJ 2017; NMFS and USFWS 2020). Artificial coastal lighting—exacerbated by the transition to blue LED streetlights—disorients emerging hatchlings and deters nesting females (Witherington and Martin 1996; Kawamura et al. 2009).
+
+### 7.4 Climate Change
+
+Under IPCC RCP8.5, projected sea level rise of 0.61–1.1 m by 2100 is estimated to drive 62%–83% beach loss across Japan's coastal zones, compounded by intensifying typhoons causing clutch washouts at Yakushima and Minabe (Udo and Takeda 2017; IPCC 2019; Matsuzawa et al. 2002). Elevated sand temperatures above the ~29°C pivotal threshold skew sex ratios toward females, and sustained temperatures >33°C trigger embryonic mortality on dark volcanic sands at Senri and Nagasakibana (Limpus et al. 1983; Matsuzawa et al. 2002; Hawkes et al. 2009; Pike 2014).
+
+### 7.5 Overutilization and Marine Pollution
+
+Despite a 1990 federal prohibition in Mexico, illegal poaching of large juveniles and subadults persists in Baja California Sur (Koch et al. 2006; Mancini and Koch 2009). In mainland Japan, artificial clutch relocation into hatcheries and prolonged daytime captive retention of ~10% of nationwide hatchlings for tourist releases increase embryonic mortality and disrupt initial dispersal and magnetic orientation (Matsuzawa and Kamezaki 2008, 2018; Lohmann and Lohmann 2019). Marine plastic debris ingestion and ghost gear entanglement across North Pacific convergence fronts (TZCF, Kuroshio) pose chronic sublethal and lethal risks (Clukey et al. 2017).
+
+### 7.6 Threat Tracking Framework
+
+To support consistent tracking across future assessment cycles, Table 3 organizes primary High and Moderate severity stressors by mechanism, affected life stage, geographic locus, and demographic driver.
+
+```{r}
+#| label: tbl-lh-threats
+#| tbl-cap: "Threat tracking framework for the North Pacific loggerhead DPS summarizing primary High and Moderate severity stressors, affected life stages, geographic scope, and demographic drivers."
+
+tbl3_cc <- data.frame(
+  Category = c(
+    "Fisheries Bycatch", "Fisheries Bycatch", "Fisheries Bycatch",
+    "Habitat Degradation", "Habitat Degradation",
+    "Climate Change", "Climate Change", "Climate Change",
+    "Overutilization", "Overutilization",
+    "Marine Pollution"
+  ),
+  `Stressor / Mechanism` = c(
+    "Submerged coastal pound nets (set nets)",
+    "Artisanal gillnets & bottom longlines",
+    "Pelagic longlines & IUU fleets",
+    "Shoreline armoring (seawalls, tetrapods)",
+    "Artificial photopollution (blue LEDs)",
+    "Sea level rise & typhoon inundation",
+    "Elevated sand temperatures & feminization",
+    "Ocean warming & foraging front shifts (TZCF)",
+    "Illegal directed poaching",
+    "Artificial clutch relocation & daytime releases",
+    "Marine plastic debris & ghost gear"
+  ),
+  `Life Stages` = c(
+    "Neritic subadults, adults",
+    "Neritic juveniles, subadults",
+    "Oceanic juveniles, adults",
+    "Nesting females, clutches",
+    "Hatchlings, nesting females",
+    "Clutches, hatchlings",
+    "Clutches, hatchlings",
+    "Juveniles, adults",
+    "Large juveniles, subadults",
+    "Eggs, hatchlings",
+    "Oceanic & neritic juveniles, adults"
+  ),
+  `Geographic Locus` = c(
+    "Coastal Japan (Shikoku, Kii, Tanegashima)",
+    "Baja California Sur (Gulf of Ulloa)",
+    "Central & Western NP, East China Sea",
+    "Japanese Archipelago (Yakushima, Miyazaki)",
+    "Urbanized Honshu, Kyushu, Yakushima",
+    "Japanese Archipelago",
+    "Japan (Nagasakibana, Senri, Miyazaki)",
+    "NP Gyre, Kuroshio, East China Sea",
+    "Baja California Sur, Mexico",
+    "Mainland Japan (Shizuoka, Enshu-nada)",
+    "Basin-wide convergence fronts"
+  ),
+  Severity = c(
+    "High", "High", "Moderate–High",
+    "Moderate–High", "Moderate",
+    "High", "High", "High",
+    "Moderate", "Moderate", "Moderate"
+  ),
+  `Demographic Driver` = c(
+    "Adult & subadult survival",
+    "Juvenile & subadult survival",
+    "Juvenile & adult survival",
+    "Hatching success, clutch loss",
+    "Emergence & hatchling survival",
+    "Clutch survival, production",
+    "Embryo survival, sex ratio",
+    "Growth, stage duration, RI",
+    "Subadult & adult survival",
+    "Hatchling fitness & dispersal",
+    "Growth, juvenile & adult survival"
+  ),
+  check.names = FALSE
+)
+
+fmt_pifsc_table(
+  tbl3_cc,
+  col_widths = c(0.95, 1.35, 0.95, 1.20, 0.80, 1.25),
+  font_size  = 8.5
+)
+```
+
+## 8. Key Data Gaps and Priorities
+
+Key priorities to strengthen future iterations of the North Pacific loggerhead assessment include:
+
+- **Expanded nesting beach coverage:** Coordinating standardized long-term monitoring across Mainland Japan and the Ryukyu Islands (50–60% of nationwide nesting) to complement the Yakushima index.
+- **Demographic vital rates:** Refining empirical estimates of juvenile oceanic survival, age at sexual maturity (25–35 years), and site-specific clutch frequency and remigration intervals.
+- **International fisheries bycatch:** Quantifying bycatch and post-release mortality in coastal Japanese pound nets, East China Sea fleets, and high-seas longline fisheries.
+- **Climate and oceanographic drivers:** Integrating sand temperature, typhoon frequency, and oceanographic indices (e.g., TZCF shifts) into demographic models.
