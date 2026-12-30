@@ -1,0 +1,41 @@
+# 1. Introduction and Listing Background
+<!-- OUTLINE: ESA listing history, DPS boundary definition, previous status reviews. -->
+
+```{r}
+#| label: fig-dps-boundary
+#| fig-cap: "Geographic boundary of the {{< var dps_name >}} {{< var species_common >}} DPS."
+#| fig-alt: "Map showing the geographic boundary of the {{< var dps_name >}} {{< var species_common >}} Distinct Population Segment."
+# Generate dynamically via R/make_maps_template.R (no static PNGs committed to Git)
+if (file.exists("figures/Fig1_DPS_Boundary.png")) knitr::include_graphics("figures/Fig1_DPS_Boundary.png")
+```
+
+# 2. Biological and Ecological Context
+## 2.1 Life-History Parameters
+<!-- OUTLINE: Remigration interval (RI), clutch frequency (CF), clutch size, age at maturity, survival priors. -->
+
+## 2.2 Stock Structure, Genetics, and Spatial Ecology
+<!-- OUTLINE: Nesting rookeries, genetic stocks/MUs, pelagic & neritic foraging grounds. -->
+
+```{r}
+#| label: fig-nesting-sites
+#| fig-cap: "Index nesting beaches evaluated for the {{< var dps_name >}} {{< var species_common >}} DPS."
+#| fig-alt: "Map showing index nesting beach locations across the {{< var dps_name >}} {{< var species_common >}} DPS."
+if (file.exists("figures/Fig2_Nesting_Sites.png")) knitr::include_graphics("figures/Fig2_Nesting_Sites.png")
+```
+
+# 3. Nesting Data and Screening Criteria
+<!-- OUTLINE: Data sources, monitoring protocols, 3-RI length & gap-tolerance screening. -->
+<!-- OPTIONAL (add/remove by DPS): Include seasonal Mid-year vs. End-year cohort subsection for dual-season nesters (e.g., Leatherback); omit for single-season annual nesters (e.g., Loggerhead, Green). -->
+
+# 4. Population Abundance and Trend Analysis
+<!-- OUTLINE: Model choice (Ortega et al. 2026 Stan state-space model or updated DPS model), pooled DPS trajectory, site-level trajectories. -->
+
+```{r}
+#| label: fig-pooled-trend
+#| fig-cap: "Full-span versus most-recent 3-RI state-space abundance and trend estimates for the {{< var dps_name >}} {{< var species_common >}} DPS."
+#| fig-alt: "Time-series plot comparing full-span and recent 3-RI Bayesian state-space estimates of nesting females with 95% credible intervals."
+if (file.exists("figures/Fig_Pooled_Full_vs_3RI.png")) knitr::include_graphics("figures/Fig_Pooled_Full_vs_3RI.png")
+```
+
+# 5. Threats and Conservation Outlook
+<!-- OUTLINE: Fisheries bycatch, direct harvest, coastal development/lighting, climate change & sea-level rise, marine debris. -->

@@ -1,0 +1,8 @@
+# Appendix A: Statistical Methodology and Diagnostics {.unnumbered}
+
+## A.1 Time-Series Screening Criteria
+<!-- OUTLINE: Minimum series length (3-RI), maximum internal gap rule, recency rule. -->
+
+## A.2 State-Space Model Specification and Convergence
+<!-- OUTLINE: Stan model equations, priors, MCMC settings, R-hat and ESS diagnostics. -->
+<!-- OPTIONAL (add/remove by DPS): Include spatial pooling checks (MARSS) or seasonal Mid/End pooling checks if multiple sites/seasons are combined. -->

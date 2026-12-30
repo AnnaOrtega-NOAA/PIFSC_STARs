@@ -1,0 +1,26 @@
+# Preface {.unnumbered}
+
+This technical memorandum (Release `{{< var release_version >}}`) represents an assessment of the **{{< var dps_name >}} {{< var species_common >}} (*{{< var species_latin >}}*) Distinct Population Segment (DPS)** under the U.S. Endangered Species Act ({{< var esa_status >}}).
+
+**Suggested Citation:**
+{{< var authors_citation >}}. {{< var assessment_year >}}. {{< var dps_name >}} {{< var species_common >}} (*{{< var species_latin >}}*) Distinct Population Segment: Population Status and Trend Assessment. U.S. Department of Commerce, NOAA Technical Memorandum {{< var tech_memo_num >}}.
+
+```{r}
+#| label: doc-seal
+#| fig-align: center
+#| out-width: "1.4in"
+#| fig-alt: "Seal of the U.S. Department of Commerce."
+if (file.exists("900px-Seal_of_the_US_DoC.png")) knitr::include_graphics("900px-Seal_of_the_US_DoC.png")
+```
+
+## Abbreviations and Acronyms {.unnumbered}
+
+```{r}
+#| label: tbl-acronyms
+#| tbl-cap: "Abbreviations and acronyms used in this assessment."
+source("R/load_star_results.R")
+if (file.exists("acronyms.csv")) {
+  acr <- read.csv("acronyms.csv", stringsAsFactors = FALSE)
+  fmt_pifsc_table(acr, col_widths = c(1.2, 5.0))
+}
+```

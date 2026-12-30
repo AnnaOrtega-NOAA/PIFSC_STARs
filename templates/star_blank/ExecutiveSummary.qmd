@@ -1,0 +1,9 @@
+# Executive Summary {.unnumbered}
+
+<!-- STAR OUTLINE: 3-4 short paragraphs summarizing: (1) ESA listing & DPS scope; (2) modeling framework (Ortega et al. 2026 Stan state-space model or Shelbie model); (3) full-series vs. 3-RI pooled & site trends; (4) key threats and outlook. -->
+
+This assessment summarizes the status, abundance, trend, spatial ecology, and threats for the **{{< var dps_name >}} {{< var species_common >}} (*{{< var species_latin >}}*) DPS** ({{< var esa_status >}}).
+
+- **Full Series (Pooled / Index Complex):** *[Insert inline R trend & abundance summary from `data/Pooled_Full_vs_3RI_Summary.csv`]*
+- **Most-Recent 3 Remigration Intervals (~3-RI):** *[Insert inline R recent trend summary]*
+- **Key Threats & Recovery Outlook:** *[Summarize primary marine and terrestrial threats]*

@@ -1,0 +1,46 @@
+project:
+  type: book
+  output-dir: _book
+  post-render: R/add_cover_page.R
+
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+
+book:
+  title: "{{< var dps_name >}} {{< var species_common >}} (*{{< var species_latin >}}*) Distinct Population Segment: Population Status and Trend Assessment"
+  author: "{{< var authors_citation >}}"
+  date: today
+  date-format: "MMMM YYYY"
+  chapters:
+    - index.qmd
+    - ExecutiveSummary.qmd
+    - MainBodyText.qmd
+    - LiteratureCited.qmd
+    - Appendix.qmd
+
+crossref:
+  chapters: false
+
+bibliography: references.bib
+csl: apa.csl
+
+format:
+  docx:
+    reference-doc: OFFICIAL_PIFSC_Tech_Memo_Template_Apr_2025.docx
+    toc: false
+    number-sections: false
+    fig-width: 6.5
+    fig-dpi: 300
+  html:
+    theme: cosmo
+    toc: true
+    number-sections: true
+    embed-resources: true
+  pdf:
+    documentclass: scrreprt
+    toc: true
+    number-sections: true
+    fig-pos: "H"

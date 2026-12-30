@@ -1,0 +1,15 @@
+# ==============================================================================
+# STAR (Sea Turtle Assessment Report) — Single-Source Assessment Parameters
+# Update these fields once; they auto-populate across all chapters & R chunks.
+# ==============================================================================
+species_common: "Green Turtle"
+species_latin: "Chelonia mydas"
+dps_name: "Central West Pacific"
+dps_abbrev: "CWP"
+esa_status: "Endangered (81 FR 20057)"
+assessment_year: "2027"
+release_version: "v1.0.0-draft"
+authors_citation: "Lead, A., Co-Lead, B., and Collaborator, C."
+tech_memo_num: "NMFS-PIFSC-[XXX]"
+stan_ri_years: "3.0"
+stan_cf_mean: "4.0"
