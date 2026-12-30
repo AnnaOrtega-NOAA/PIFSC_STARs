@@ -1,22 +1,23 @@
 # PIFSC Sea Turtle Assessment Reports (STARs)
 
-Code-only template for **Stan state-space trend modeling** and **NOAA/PIFSC Quarto Technical Memoranda** for Endangered Species Act (ESA) Distinct Population Segment (DPS) assessments.
+Code-only template repository for **Bayesian state-space trend modeling** and **multi-format NOAA/PIFSC Quarto Technical Memoranda** (`docx`, `html`, `pdf`) for Endangered Species Act (ESA) Distinct Population Segment (DPS) assessments.
 
-> **Data Policy:** This repository contains **code, Stan models, and Quarto templates only**. No nesting data, summary CSVs, figures, or rendered Word reports are tracked (enforced via `.gitignore`). Keep all data files local.
-
----
-
-## Repository Structure
-- `stan/ane_common_currency.stan` — Unified Bayesian state-space Stan model (supports single-site and multi-site pooled series).
-- `DPS_batchprocess_20261228.R` — Main R driver: screens data, runs CmdStanR models with `.rds` checkpointing, exports summary CSVs, and generates publication figures.
-- `quarto_cc/` — Quarto book template for **annual** nesting series (North Pacific Loggerhead).
-- `quarto_dc/` — Quarto book template for **seasonal (Mid/End-year)** and subregional pooled series (West Pacific Leatherback).
+> **Data & File Policy:** This repository contains **code, Stan models, and Quarto templates only**. Nesting CSVs, `.rds` model caches, `.png` figures/maps, and rendered `.docx`/`.pdf` reports are **never** committed to GitHub (enforced by `.gitignore`). Keep all data and generated outputs local.
 
 ---
 
-## One-Time Setup (Windows / NOAA Machines)
-1. **Clone to a local `C:\` folder** (e.g., `C:\Users\<name>\Documents\GitHub\PIFSC_SeaTurtle_DPS_Assessments`).
-   - *Important:* Do **not** clone or render inside Google Drive (`My Drive`); Google Drive locks `_book/` and `.git/` files and causes `Access is denied` errors.
+## Repository Layout
+- `templates/star_blank/` — **Start here for a new DPS.** Blanked-out, multi-format (`docx`, `html`, `pdf`) starter template with section outlines, `_variables.yml` parameterization, `acronyms.csv`, and Section 508 `#| fig-alt:` placeholders.
+- `quarto_cc/` — Completed reference template for an **annual** nesting series (North Pacific Loggerhead DPS).
+- `quarto_dc/` — Completed reference template for a **seasonal (Mid/End-year)** and subregional pooled series (West Pacific Leatherback DPS).
+- `stan/ane_common_currency.stan` — Unified Bayesian state-space Stan model (Ortega et al. 2026) for adult female abundance ($N_t$) and trend.
+- `DPS_batchprocess_20261228.R` — Main R driver for data screening, CmdStanR fitting with `.rds` checkpointing, summary CSV export, and figure generation.
+
+---
+
+## 1. One-Time Setup (Windows / NOAA Machines)
+1. **Clone to a local `C:\` folder** (e.g., `C:\Users\<name>\Documents\GitHub\PIFSC_STARs`):
+   - *Important:* Do **not** clone or render inside Google Drive (`My Drive`). Google Drive locks `_book/` and `.git/` files on Windows and causes `Access is denied` errors.
 2. **Install R (>= 4.3) and RStudio** (recent RStudio includes **Quarto**).
 3. **Install CmdStanR + CmdStan** (requires RTools on Windows):
    ```r
@@ -25,44 +26,49 @@ Code-only template for **Stan state-space trend modeling** and **NOAA/PIFSC Quar
    ```
 4. **Install required R packages**:
    ```r
-   install.packages(c('dplyr', 'tidyr', 'ggplot2', 'patchwork', 'scales', 'flextable', 'officer', 'knitr'))
+   install.packages(c('dplyr', 'tidyr', 'ggplot2', 'patchwork', 'scales', 'flextable', 'officer', 'knitr', 'yaml'))
    ```
 
 ---
 
-## Adapting for Another Species (e.g., Green Turtle DPSs)
+## 2. Starting a New DPS Assessment (e.g., Honu / Green Turtle)
 
-### 1. Prepare Local Nesting Data (Do Not Commit)
-Format your index-beach time series as a local CSV with columns for:
-- `Year` — nesting season
-- `Beach` (or site/subregion) — nesting beach identifier
-- `Nests` — annual nest count (or seasonal counts if modeling Mid/End-year separately; use `NA` for unmonitored years)
+### Step A: Copy the Blank STAR Template
+1. Copy `templates/star_blank/` to a new folder (e.g., `quarto_cm_cwp/` or `assessments/cwp_green/`).
+   - Keep all paths relative (`data/`, `figures/`, `R/`) so anyone on the team can render.
+2. Open **`_variables.yml`** and update the metadata **once** at the top:
+   - `species_common`, `species_latin`, `dps_name`, `dps_abbrev`, `esa_status`
+   - `assessment_year`, `release_version` (e.g., `v1.0.0-draft`), `authors_citation`, `tech_memo_num`
+   - These variables automatically populate the book title, Suggested Citation, and chapter text.
+3. Update **`acronyms.csv`** (rendered automatically as a table in `index.qmd`) and **`references.bib`**.
 
-### 2. Configure Species Parameters & Run Stan
-1. Copy `DPS_batchprocess_20261228.R` (e.g., `DPS_batchprocess_CWP_Cm.R`).
-2. Point the input CSV path to your local nesting file.
-3. Update `get_stan_lh_params()` for your species/DPS:
+### Step B: Run the Trend & Abundance Model (Local Data Only)
+1. Prepare your local nesting CSV (do not commit to Git) with columns for `Year`, `Beach`/site, and `Nests` (use `NA` for unmonitored years).
+2. Copy `DPS_batchprocess_20261228.R` (e.g., `DPS_batchprocess_CWP_Cm.R`), point it to your local CSV, and update `get_stan_lh_params()` with species-specific priors:
    - **Remigration interval (`ri`)** — also defines the recent `3RI` trend window.
    - **Clutch frequency (`cf`)** — converts nests to annual nesting females ($N_t$); site-specific `cf` overrides are supported.
-   - **Demographic priors** (`cs`, `phi_juv`, `phi_adult`, `linf`, `k`, `theta_mat`) if computing ANE.
-4. Set your **eligibility & gap-tolerance rules** (e.g., minimum series length and max consecutive missing years).
-5. Run `source('DPS_batchprocess_CWP_Cm.R')`.
-   - Each model saves a checkpoint in `DPS_TechMemo_Stan_Final_Pooled/checkpoints/`, so interrupted runs resume without refitting completed models.
-   - Outputs summary CSVs (`Pooled_Full_vs_3RI_Summary.csv`, `Trend_Abundance_All_Beaches.csv`, etc.) and 300-dpi PNG/PDF figures.
+   - **Eligibility & gap rules** — set minimum series length and max consecutive missing years.
+3. Run `source('DPS_batchprocess_CWP_Cm.R')`. Models save `.rds` checkpoints so interrupted runs resume automatically.
+4. Place your locally generated summary CSVs in `<your_quarto_folder>/data/` and figures in `<your_quarto_folder>/figures/`.
 
-### 3. Customize a Quarto Tech Memo Folder
-1. Duplicate `quarto_cc/` (for annual series) or `quarto_dc/` (for seasonal/subregional series), e.g., `quarto_cm_cwp/`.
-2. Copy your locally generated summary CSVs into `<quarto_folder>/data/` and figures into `<quarto_folder>/figures/`.
-3. Update:
-   - `_quarto.yml` — report title, author list, and date
-   - `index.qmd` — Preface and Suggested Citation
-   - `R/load_*_results.R` — filter or point to your new species/CSV filenames
-   - `ExecutiveSummary.qmd`, `MainBodyText.qmd`, `Appendix.qmd` — update species narrative (tables and inline numbers update automatically from the CSVs)
-   - `references.bib` — add species-specific BibTeX citations
+### Step C: Write & Customize Sections
+- Edit `ExecutiveSummary.qmd`, `MainBodyText.qmd`, and `Appendix.qmd` following the built-in outline comments.
+- Look for `<!-- OPTIONAL (add/remove by DPS): ... -->` notes to drop or add DPS-specific subsections (e.g., remove dual-season Mid/End-year pooling if your species nests in a single annual season).
+- **Maps & Figures (No Static PNGs in Git):** Put map-generation code in `R/make_maps_template.R` (or similar) so maps are generated dynamically into `figures/` at render time.
+- **Section 508 Accessibility:** Include `#| fig-alt:` descriptions on every figure chunk and clear captions on every `flextable` table.
 
-### 4. Render to a PIFSC-Formatted Word Document (`.docx`)
-In RStudio, set your working directory to the new Quarto folder and run:
+### Step D: Render to Word, HTML, or PDF
+Set your RStudio working directory to your new assessment folder and render any format:
 ```r
-quarto::quarto_render()
+quarto::quarto_render()                      # renders all formats (docx, html, pdf)
+quarto::quarto_render(output_format = 'docx') # PIFSC Word Tech Memo only
+quarto::quarto_render(output_format = 'html') # standalone HTML only
+quarto::quarto_render(output_format = 'pdf')  # PDF only
 ```
-Your formatted NOAA Technical Memorandum `.docx` will be created in `_book/` using `OFFICIAL_PIFSC_Tech_Memo_Template_Apr_2025.docx`.
+Outputs are written to `_book/` (gitignored).
+
+---
+
+## 3. Collaboration & Release Versioning
+- **Branches & PRs:** Work on a branch for a new DPS or revision and open a Pull Request to `main` when ready for review.
+- **Releases:** When a DPS assessment is finalized, update `release_version` in `_variables.yml` and create a **GitHub Release / Tag** (e.g., `cwp-cm-2027.1`) so the exact code and template state for that assessment is permanently archived.
