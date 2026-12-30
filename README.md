@@ -1,4 +1,4 @@
-# PIFSC Sea Turtle DPS Status & Trend Assessments
+# PIFSC Sea Turtle Assessment Reports (STARs)
 
 Code-only template for **Stan state-space trend modeling** and **NOAA/PIFSC Quarto Technical Memoranda** for Endangered Species Act (ESA) Distinct Population Segment (DPS) assessments.
 
