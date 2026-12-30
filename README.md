@@ -1,74 +1,126 @@
-# PIFSC Sea Turtle Assessment Reports (STARs)
+<div align="center">
 
-Code-only template repository for **Bayesian state-space trend modeling** and **multi-format NOAA/PIFSC Quarto Technical Memoranda** (`docx`, `html`, `pdf`) for Endangered Species Act (ESA) Distinct Population Segment (DPS) assessments.
+# 🐢 PIFSC Sea Turtle Assessment Reports (STARs)
 
-> **Data & File Policy:** This repository contains **code, Stan models, and Quarto templates only**. Nesting CSVs, `.rds` model caches, `.png` figures/maps, and rendered `.docx`/`.pdf` reports are **never** committed to GitHub (enforced by `.gitignore`). Keep all data and generated outputs local.
+**Reproducible Bayesian state-space trend modeling & multi-format NOAA/PIFSC Quarto Technical Memoranda**
 
----
+![NOAA PIFSC]([suspicious link removed])
+![Quarto]([suspicious link removed])
+![Stan]([suspicious link removed])
+![Code Only]([suspicious link removed])
 
-## Repository Layout
-- `templates/star_blank/` — **Start here for a new DPS.** Blanked-out, multi-format (`docx`, `html`, `pdf`) starter template with section outlines, `_variables.yml` parameterization, `acronyms.csv`, and Section 508 `#| fig-alt:` placeholders.
-- `quarto_cc/` — Completed reference template for an **annual** nesting series (North Pacific Loggerhead DPS).
-- `quarto_dc/` — Completed reference template for a **seasonal (Mid/End-year)** and subregional pooled series (West Pacific Leatherback DPS).
-- `stan/ane_common_currency.stan` — Unified Bayesian state-space Stan model (Ortega et al. 2026) for adult female abundance ($N_t$) and trend.
-- `DPS_batchprocess_20261228.R` — Main R driver for data screening, CmdStanR fitting with `.rds` checkpointing, summary CSV export, and figure generation.
+</div>
 
 ---
 
-## 1. One-Time Setup (Windows / NOAA Machines)
-1. **Clone to a local `C:\` folder** (e.g., `C:\Users\<name>\Documents\GitHub\PIFSC_STARs`):
-   - *Important:* Do **not** clone or render inside Google Drive (`My Drive`). Google Drive locks `_book/` and `.git/` files on Windows and causes `Access is denied` errors.
-2. **Install R (>= 4.3) and RStudio** (recent RStudio includes **Quarto**).
-3. **Install CmdStanR + CmdStan** (requires RTools on Windows):
+> [!IMPORTANT]
+> **Data & Privacy Policy:** This repository contains **code, Stan models, and Quarto templates only**. Nesting CSVs, `.rds` model caches, `.png` figures/maps, and rendered `.docx`/`.pdf` reports are **never** committed to GitHub (enforced via `.gitignore`). Keep all data and generated outputs local.
+
+---
+
+## ✨ What Is STAR?
+
+**STAR (Sea Turtle Assessment Report)** is a standardized, species-agnostic framework for Endangered Species Act (ESA) Distinct Population Segment (DPS) status and trend assessments. Built for **Word (`.docx`), HTML, and PDF** from a single Quarto source, it pairs:
+
+- **Single-source metadata (`_variables.yml`)** — update species, DPS, year, authors, and release version once at the top; every chapter, caption, and citation updates automatically.
+- **Bayesian state-space modeling (`stan/`)** — unified Stan model (Ortega et al. 2026) estimating adult female abundance (\(N_t\)) and long-term vs. recent 3-RI trends.
+- **Dynamic tables, citations & acronyms** — `flextable` summaries pulled directly from model CSVs, automated `references.bib` bibliography, and an auto-rendered `acronyms.csv` table.
+- **Section 508 accessibility** — native Quarto `#| fig-alt:` hooks and structured headings/tables across all output formats.
+
+---
+
+## 📂 Repository Structure
+
+```text
+PIFSC_STARs/
+├── templates/
+│   └── star_blank/                 # ⭐ START HERE for any new DPS (blank outline + multi-format)
+│       ├── _variables.yml          #    Single-source species, DPS, year, authors & release tag
+│       ├── _quarto.yml             #    Multi-format config (docx, html, pdf)
+│       ├── acronyms.csv            #    Auto-rendered Abbreviations & Acronyms table
+│       ├── index.qmd               #    Preface, Suggested Citation, Seal & Acronyms
+│       ├── ExecutiveSummary.qmd    #    Structured Executive Summary outline
+│       ├── MainBodyText.qmd        #    Sections 1–5 with DPS add/remove guidance
+│       ├── LiteratureCited.qmd     #    Auto-generated from references.bib
+│       ├── Appendix.qmd            #    Statistical methods & diagnostics outline
+│       └── R/                      #    Relative-path helpers, flextable styling & map template
+├── quarto_cc/                      # Reference: North Pacific Loggerhead (annual nesting series)
+├── quarto_dc/                      # Reference: West Pacific Leatherback (Mid/End-year seasonal)
+├── stan/
+│   └── ane_common_currency.stan    # Unified Bayesian state-space Stan model
+└── DPS_batchprocess_20261228.R     # Main R driver (screening, Stan fitting, checkpoints, plots)
+```
+
+---
+
+## 🧭 Choosing Your Starting Template
+
+| Template | Best For | Key Features |
+|---|---|---|
+| **`templates/star_blank/`** | **Any new DPS** (e.g., Honu / CWP Green) | Clean headers & outlines, `_variables.yml`, `acronyms.csv`, `docx`/`html`/`pdf`, 508 alt-text |
+| `quarto_cc/` | Single annual nesting season | Reference example for **North Pacific Loggerhead** (*Caretta caretta*) |
+| `quarto_dc/` | Dual-season (Mid/End-year) & subregions | Reference example for **West Pacific Leatherback** (*Dermochelys coriacea*) |
+
+---
+
+## 🛠️ One-Time Setup (Windows / NOAA Machines)
+
+> [!TIP]
+> **Do not clone or render inside Google Drive (`My Drive`).** Google Drive locks `_book/` and `.git/` files on Windows and causes `Access is denied` errors. Always clone to a local `C:\` folder (e.g., `C:\Users\<name>\Documents\GitHub\PIFSC_STARs`).
+
+<details>
+<summary><strong>Click to expand installation steps (R, RStudio, CmdStan, and packages)</strong></summary>
+
+1. **Install R (>= 4.3) and RStudio** (recent versions include **Quarto**).
+2. **Install CmdStanR + CmdStan** (requires RTools on Windows):
    ```r
-   install.packages('cmdstanr', repos = c('https://stan-dev.r-universe.dev', getOption('repos')))
+   install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev", getOption("repos")))
    cmdstanr::install_cmdstan()
    ```
-4. **Install required R packages**:
+3. **Install required R packages:**
    ```r
-   install.packages(c('dplyr', 'tidyr', 'ggplot2', 'patchwork', 'scales', 'flextable', 'officer', 'knitr', 'yaml'))
+   install.packages(c("dplyr", "tidyr", "ggplot2", "patchwork", "scales", "flextable", "officer", "knitr", "yaml"))
    ```
 
+</details>
+
 ---
 
-## 2. Starting a New DPS Assessment (e.g., Honu / Green Turtle)
+## 🚀 Quickstart: Creating a New DPS Assessment
 
-### Step A: Copy the Blank STAR Template
-1. Copy `templates/star_blank/` to a new folder (e.g., `quarto_cm_cwp/` or `assessments/cwp_green/`).
-   - Keep all paths relative (`data/`, `figures/`, `R/`) so anyone on the team can render.
-2. Open **`_variables.yml`** and update the metadata **once** at the top:
-   - `species_common`, `species_latin`, `dps_name`, `dps_abbrev`, `esa_status`
-   - `assessment_year`, `release_version` (e.g., `v1.0.0-draft`), `authors_citation`, `tech_memo_num`
-   - These variables automatically populate the book title, Suggested Citation, and chapter text.
-3. Update **`acronyms.csv`** (rendered automatically as a table in `index.qmd`) and **`references.bib`**.
+### 1. Copy & Parameterize `star_blank/`
+1. Duplicate `templates/star_blank/` into a new local folder (e.g., `quarto_cm_honu/`). Keep all paths relative (`data/`, `figures/`, `R/`).
+2. Edit **`_variables.yml`** once at the top (`species_common`, `species_latin`, `dps_name`, `esa_status`, `assessment_year`, `release_version`, `authors_citation`).
+3. Update **`acronyms.csv`** and **`references.bib`** for your species.
 
-### Step B: Run the Trend & Abundance Model (Local Data Only)
-1. Prepare your local nesting CSV (do not commit to Git) with columns for `Year`, `Beach`/site, and `Nests` (use `NA` for unmonitored years).
-2. Copy `DPS_batchprocess_20261228.R` (e.g., `DPS_batchprocess_CWP_Cm.R`), point it to your local CSV, and update `get_stan_lh_params()` with species-specific priors:
-   - **Remigration interval (`ri`)** — also defines the recent `3RI` trend window.
-   - **Clutch frequency (`cf`)** — converts nests to annual nesting females ($N_t$); site-specific `cf` overrides are supported.
-   - **Eligibility & gap rules** — set minimum series length and max consecutive missing years.
-3. Run `source('DPS_batchprocess_CWP_Cm.R')`. Models save `.rds` checkpoints so interrupted runs resume automatically.
-4. Place your locally generated summary CSVs in `<your_quarto_folder>/data/` and figures in `<your_quarto_folder>/figures/`.
+### 2. Run the Trend & Abundance Model *(Local Data Only)*
+1. Format your local nesting CSV (do **not** commit) with `Year`, `Beach`/site, and `Nests` (`NA` for unmonitored years).
+2. Copy `DPS_batchprocess_20261228.R`, point to your local CSV, and update `get_stan_lh_params()` with your species priors:
+   - **Remigration interval (`ri`)** — sets the recent `3RI` trend window.
+   - **Clutch frequency (`cf`)** — converts nests to annual nesting females ($N_t$); site-specific overrides supported.
+   - **Eligibility & gap rules** — minimum series length and max consecutive missing years.
+3. Run `source("your_batch_script.R")`. Built-in `.rds` checkpoints let interrupted runs resume automatically.
+4. Place generated summary CSVs in `<your_folder>/data/` and generated plots/maps in `<your_folder>/figures/`.
 
-### Step C: Write & Customize Sections
-- Edit `ExecutiveSummary.qmd`, `MainBodyText.qmd`, and `Appendix.qmd` following the built-in outline comments.
-- Look for `<!-- OPTIONAL (add/remove by DPS): ... -->` notes to drop or add DPS-specific subsections (e.g., remove dual-season Mid/End-year pooling if your species nests in a single annual season).
-- **Maps & Figures (No Static PNGs in Git):** Put map-generation code in `R/make_maps_template.R` (or similar) so maps are generated dynamically into `figures/` at render time.
-- **Section 508 Accessibility:** Include `#| fig-alt:` descriptions on every figure chunk and clear captions on every `flextable` table.
+### 3. Write Narrative & Generate Maps Dynamically
+- Fill in `ExecutiveSummary.qmd`, `MainBodyText.qmd`, and `Appendix.qmd` using the inline outline comments.
+- Check `<!-- OPTIONAL (add/remove by DPS): ... -->` tags to tailor subsections to your species.
+- Add map scripts to `R/make_maps_template.R` so maps render dynamically into `figures/` (no static `.png`s in Git).
+- Keep `#| fig-alt:` descriptions updated on every figure for **Section 508 compliance**.
 
-### Step D: Render to Word, HTML, or PDF
-Set your RStudio working directory to your new assessment folder and render any format:
+### 4. Render to Word, HTML, or PDF
+Set your RStudio working directory to your assessment folder and run:
 ```r
-quarto::quarto_render()                      # renders all formats (docx, html, pdf)
-quarto::quarto_render(output_format = 'docx') # PIFSC Word Tech Memo only
-quarto::quarto_render(output_format = 'html') # standalone HTML only
-quarto::quarto_render(output_format = 'pdf')  # PDF only
+quarto::quarto_render()                       # All formats (docx, html, pdf)
+quarto::quarto_render(output_format = "docx") # PIFSC Word Tech Memo only
+quarto::quarto_render(output_format = "html") # Standalone HTML only
+quarto::quarto_render(output_format = "pdf")  # PDF only
 ```
-Outputs are written to `_book/` (gitignored).
+Rendered files appear in `_book/` (automatically ignored by Git).
 
 ---
 
-## 3. Collaboration & Release Versioning
-- **Branches & PRs:** Work on a branch for a new DPS or revision and open a Pull Request to `main` when ready for review.
-- **Releases:** When a DPS assessment is finalized, update `release_version` in `_variables.yml` and create a **GitHub Release / Tag** (e.g., `cwp-cm-2027.1`) so the exact code and template state for that assessment is permanently archived.
+## 🤝 Collaboration & Release Versioning
+
+- **Branches & Pull Requests:** Create a branch for a new DPS or revision and open a PR to `main` when ready for review.
+- **Assessment Releases:** When a DPS report is finalized, set `release_version` in `_variables.yml` and create a **GitHub Release / Tag** (e.g., `cwp-cm-2027.1`) to archive the exact code and template state.
